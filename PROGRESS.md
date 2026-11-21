@@ -1,0 +1,63 @@
+# PROGRESS.md
+
+Legend: [ ] todo · [~] in progress · [x] done
+Update this file at the end of every slice. Core slices go in order; extras only start after Slice 6 is done.
+
+## Core
+
+### Slice 0 — Skeleton + model ping  [ ]
+- [ ] /client, /server, .gitignore, .env.example, README exist
+- [ ] `npm run dev` starts client and server with one command
+- [ ] `GET /api/health` returns `{ ok: true }`
+- [ ] Test page: send a message → Qwen's reply streams in
+- [ ] Dark mode base layout in place
+- [ ] Pushed
+
+### Slice 1 — Courses  [ ]
+- [ ] Create, rename and delete a course (delete asks to confirm)
+- [ ] Course list in the UI; clicking a course opens it
+- [ ] Courses saved and still there after restarting the app
+- [ ] Pushed
+
+### Slice 2 — Upload notes to a course  [ ]
+- [ ] Upload PDF, TXT, MD, DOCX, PPTX to the open course
+- [ ] Text extracted with its location (page / slide / section), chunked and saved per course
+- [ ] Notes list shows name, type, size of extracted text, upload date
+- [ ] Remove a note (asks to confirm)
+- [ ] Unsupported or broken file → clear error message, app doesn't crash
+- [ ] Pushed
+
+### Slice 3 — Chats with citations  [ ]
+- [ ] Multiple chats per course: new chat, switch chats, rename, delete
+- [ ] Question → search this course's notes → Qwen answers, streaming
+- [ ] Every answer cites sources, e.g. `[lecture3.pdf p.12]`
+- [ ] Question not covered by the notes → says so instead of making things up
+- [ ] Chat history saved and still there after restarting
+- [ ] Pushed
+
+### Slice 4 — Quiz me  [ ]
+- [ ] Pick the course (and optionally specific notes) and number of questions
+- [ ] Multiple choice, one at a time, instant right/wrong + explanation with citation
+- [ ] Final score screen
+- [ ] Bad JSON from the model → retry once, then a friendly error
+- [ ] Pushed
+
+### Slice 5 — Explain simpler  [ ]
+- [ ] "Explain simpler" on any chat answer and quiz explanation
+- [ ] Returns an analogy + example, still citing the notes
+- [ ] Pushed
+
+### Slice 6 — Demo polish  [ ]
+- [ ] Sample course preloaded with notes (e.g. AI Lab slides)
+- [ ] Navigation between courses, chats, notes and quizzes feels smooth
+- [ ] Empty states, loading states and error messages everywhere
+- [ ] README: how to run, architecture diagram, screenshots
+- [ ] Full demo flow runs start to finish with no errors
+- [ ] Pushed
+
+## Extras (only after all core slices are done)
+- [ ] More file types: Excel/CSV, images and scanned PDFs (OCR), HTML pages
+- [ ] Weak topics: save wrong answers, list the most-missed topics, "quiz my weak spots"
+- [ ] Teach-back: explain a concept, get a score plus what was right and what was missing
+- [ ] Flashcards
+- [ ] Study streak (Duolingo-style) for days you use Study Buddy

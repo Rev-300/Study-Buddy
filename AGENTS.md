@@ -1,0 +1,97 @@
+# AGENTS.md — Study Buddy
+
+You are the sole developer on Study Buddy. Eyad is the product owner: he makes the decisions, you build.
+Read this file, DECISIONS.md and PROGRESS.md at the start of every session and follow them exactly.
+
+## What we're building
+A web app that helps students study from their own course notes.
+- **Courses**: separate spaces (Math, History…). Each course has its own notes and its own chats.
+- **Notes**: upload documents to a course; answers only use that course's notes.
+- **Chats**: multiple chats per course, saved so they're still there after closing the app.
+- **Ask your notes**: answers stream in and cite the source, e.g. `[lecture3.pdf p.12]`.
+- **Quiz me**: generate multiple-choice quizzes from a course's notes, grade them, show the score.
+- **Explain simpler**: re-explain a concept with an analogy and an example.
+- **Demo**: a sample course comes preloaded with notes.
+
+Deadline: about 1 week, with a live demo in front of a class. A working app beats an impressive one.
+
+## Stack (locked; only Eyad can change it)
+| Layer | Choice |
+|---|---|
+| Language | TypeScript everywhere |
+| Frontend | Vite + React + Tailwind CSS, clean dark mode (ChatGPT/Claude style) |
+| Backend | Node + Express (`/server`) |
+| Storage | JSON files in `/server/data` |
+| Note search | Keyword chunk search with `minisearch` (no embeddings) |
+| Streaming | Server-Sent Events from Express → React |
+| LLM | Local OpenAI-compatible API (Qwen, served by Bionic on this PC) via `fetch`; base URL + model in `.env` |
+| Dev runner | `concurrently` → one `npm run dev` starts everything |
+
+### Document parsing
+| Type | Library | Citation unit |
+|---|---|---|
+| PDF | `pdf-parse` | page |
+| TXT / MD | built-in `fs` | section/line range |
+| DOCX | `mammoth` | heading/section |
+| PPTX | `jszip` (read `ppt/slides/slideN.xml`) | slide |
+| Extras, later: XLSX/CSV | `xlsx` | sheet/row |
+| Extras, later: images / scanned PDFs | `tesseract.js` (OCR) | page/image |
+| Extras, later: HTML | `cheerio` | section |
+
+### Layout
+```
+/client                 Vite React app
+/server
+  /src/llm.ts           The ONLY file that talks to the model
+  /src/prompts.ts       All prompts live here
+  /src/parsers/         One parser per file type
+  /data                 JSON storage (gitignored except .gitkeep and the sample course)
+AGENTS.md  BRIEF.md  DECISIONS.md  PROGRESS.md  README.md
+.env.example            (.env is gitignored)
+```
+
+## How we work: one vertical slice at a time
+A slice is one feature working end to end: UI → API → storage → model → back to the UI.
+Slices are listed in PROGRESS.md. Do them in order, and never start the next slice until the current one passes every check.
+
+### The loop (repeat for every slice)
+1. **Read** AGENTS.md, DECISIONS.md and PROGRESS.md.
+2. **Plan**: a short plan for the slice (files, endpoints, UI).
+3. **Ask**: list every open decision as numbered questions. Give options A/B/C and mark your pick, e.g.
+   `3. Where does the course list go? A) left sidebar (my pick) B) top tabs C) home grid`
+   Eyad can answer like `1A, 2B, 3 your pick`. Then STOP and wait for his answers.
+4. **Record**: write the answers into DECISIONS.md.
+5. **Build** in small steps. Keep each file under about 200 lines. Commit after each logical change.
+6. **Verify**: run the app and check every acceptance check for the slice. Paste the actual command output. If something fails, fix it and verify again. Never say something works without running it.
+7. **Update** PROGRESS.md: tick the checks and note anything left over.
+8. **Push** to GitHub.
+9. **Report** to Eyad in 5 lines max: what works, how to try it, what's next. Then go back to step 1 for the next slice.
+
+The project is done when every core slice in PROGRESS.md is ticked and the full demo flow runs start to finish. Extras only start after that.
+
+## What to ask vs. decide yourself
+- **Ask Eyad** about anything user-facing (layout, wording, behaviour, what's on screen) and anything touching the stack, libraries or data shape.
+- **Decide yourself** on small internal choices (names, file splits, helper functions), and log them in DECISIONS.md marked "agent."
+- Never re-ask something already answered in DECISIONS.md.
+
+## Rules
+- Never delete files or folders without asking. List what you'd delete and why, then wait.
+- Never commit secrets. `.env` stays out of git; only `.env.example` goes in.
+- Don't add libraries that aren't in the stack tables without asking.
+- If the same error survives 2 fix attempts, stop. Show Eyad the error, what you tried, and your best guess.
+- Read a file before editing it. Don't guess what a file contains.
+- Keep chat replies short. Code goes in files, not in chat.
+
+## Git rules
+- Repo: `github.com/Rev-300/study-buddy`, remote `origin`, branch `main`.
+- **Make a commit per logical change**: one commit per coherent change (a new endpoint, a component, a parser, a bug fix). Don't bundle unrelated changes, and don't commit half-finished work that breaks the app.
+- Message format: `<area>: <what changed>`, e.g. `parsers: add pptx slide extraction`, `chat: stream answers over SSE`.
+- Push after each slice passes verification: `git push origin main`.
+- Before every commit, run `git status` and make sure no `.env`, `node_modules` or user data in `/server/data` is staged.
+- If a push fails (auth, conflict), stop and show Eyad the exact error. Never force-push.
+
+## Prompting the model inside the app
+- Answers use only the retrieved note chunks from the current course. If the notes don't cover the question, say so plainly.
+- Every answer cites its sources as `[filename p.N]`, `[filename slide N]` or `[filename §section]`.
+- Quiz generation returns strict JSON. Validate it; if parsing fails, retry once with "Return only valid JSON," then show a friendly error.
+- Keep all prompts in `server/src/prompts.ts`.
