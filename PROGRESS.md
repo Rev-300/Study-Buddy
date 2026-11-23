@@ -14,11 +14,13 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - [x] Pushed
 - Notes: verified Nov 23 with qwen3.8-27b, thinking off. Short reply ~9 s, 3-sentence reply ~30 s. `.env` overrides shell vars (launcher set PORT=5173).
 
-### Slice 1 — Courses  [ ]
-- [ ] Create, rename and delete a course (delete asks to confirm)
-- [ ] Course list in the UI; clicking a course opens it
-- [ ] Courses saved and still there after restarting the app
-- [ ] Pushed
+### Slice 1 — Courses  [x]
+- [x] Create, rename and delete a course (delete asks to confirm)
+- [x] Course list in the UI; clicking a course opens it
+- [x] Courses saved and still there after restarting the app
+- [x] Pushed
+
+- Notes: verified Nov 23 in the browser (create Math + History, rename Math to Calculus, delete History, restart). API: empty/too-long names give 400, non-UUID ids give 404, delete removes the course folder.
 
 ### Slice 2 — Upload notes to a course  [ ]
 - [ ] Upload PDF, TXT, MD, DOCX, PPTX to the open course
