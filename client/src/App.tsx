@@ -1,32 +1,109 @@
-import { Link, usePath } from "./router";
+import { useCallback, useEffect, useState } from "react";
+import { createCourse, deleteCourse, listCourses, renameCourse } from "./api";
+import ConfirmDialog from "./components/ConfirmDialog";
+import Sidebar from "./components/Sidebar";
+import CoursePage from "./pages/CoursePage";
 import TestPage from "./pages/TestPage";
+import { matchPath, navigate, usePath } from "./router";
+import type { Course } from "./types";
 
-function Home() {
+function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-3xl font-semibold">Study Buddy</h1>
-      <p className="mt-2 max-w-md text-neutral-400">Study from your own course notes with a local AI model.</p>
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      <p className="mt-2 max-w-md text-neutral-400">{text}</p>
+      {children}
     </div>
   );
 }
 
 export default function App() {
   const path = usePath();
-  const page = path === "/test" ? <TestPage /> : <Home />;
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [toDelete, setToDelete] = useState<Course | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setCourses(await listCourses());
+      setLoadError("");
+    } catch (err) {
+      setLoadError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => void load(), [load]);
+
+  const courseId = matchPath("/course/:id", path)?.id;
+  const course = courses.find((c) => c.id === courseId);
+
+  async function create(name: string) {
+    const c = await createCourse(name);
+    setCourses((list) => [...list, c]);
+    navigate(`/course/${c.id}`);
+  }
+
+  async function rename(id: string, name: string) {
+    const updated = await renameCourse(id, name);
+    setCourses((list) => list.map((c) => (c.id === id ? updated : c)));
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await deleteCourse(toDelete.id);
+      setCourses((list) => list.filter((c) => c.id !== toDelete.id));
+      if (toDelete.id === courseId) navigate("/", true);
+      setToDelete(null);
+    } catch (err) {
+      alert((err as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  let page: React.ReactNode;
+  if (path === "/test") page = <TestPage />;
+  else if (loadError)
+    page = (
+      <Message title="Something went wrong" text={loadError}>
+        <button onClick={load} className="mt-4 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover">
+          Try again
+        </button>
+      </Message>
+    );
+  else if (loading) page = <Message title="" text="Loading…" />;
+  else if (course) page = <CoursePage key={course.id} course={course} />;
+  else if (courseId) page = <Message title="Course not found" text="It may have been deleted. Pick another course on the left." />;
+  else if (courses.length === 0) page = <Message title="Study Buddy" text="No courses yet. Create one to start uploading notes." />;
+  else page = <Message title="Study Buddy" text="Pick a course on the left, or create a new one." />;
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface">
-        <Link to="/" className="flex items-center gap-2 px-4 py-4 text-lg font-semibold">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm font-bold text-black">S</span>
-          Study Buddy
-        </Link>
-        <nav className="flex-1 px-2 text-sm text-neutral-400">{/* Course list arrives in Slice 1 */}</nav>
-        <Link to="/test" className="m-2 rounded-lg px-3 py-2 text-sm text-neutral-400 hover:bg-raised hover:text-neutral-100">
-          Model test
-        </Link>
-      </aside>
+      <Sidebar
+        courses={courses}
+        loading={loading}
+        activeId={courseId}
+        onCreate={create}
+        onRename={rename}
+        onDelete={setToDelete}
+      />
       <main className="min-w-0 flex-1">{page}</main>
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete course?"
+          message={`Delete '${toDelete.name}'? This removes its notes and chats for good.`}
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => !deleting && setToDelete(null)}
+        />
+      )}
     </div>
   );
 }

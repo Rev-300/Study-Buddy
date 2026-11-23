@@ -1,4 +1,5 @@
 // All calls to the server, plus the SSE stream reader.
+import type { Course } from "./types";
 
 export type StreamEvent =
   | { type: "sources"; sources: unknown[] }
@@ -75,3 +76,13 @@ export async function streamPost(
 
 export type Health = { ok: boolean; model: string };
 export const getHealth = () => request<Health>("/health");
+
+// ---- Courses (Slice 1)
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const listCourses = () => request<Course[]>("/courses");
+export const createCourse = (name: string) => request<Course>("/courses", { method: "POST", body: json({ name }) });
+export const renameCourse = (id: string, name: string) =>
+  request<Course>(`/courses/${id}`, { method: "PATCH", body: json({ name }) });
+export const deleteCourse = (id: string) => request<{ ok: true }>(`/courses/${id}`, { method: "DELETE" });
