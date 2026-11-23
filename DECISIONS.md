@@ -47,3 +47,4 @@ Every decision goes here. Never re-ask something already answered.
 | 40 | 0 | .env priority | `.env` overrides shell env vars (the preview launcher sets PORT=5173) | agent |
 | 41 | 0 | Local tooling | `.claude/` (launch config) is gitignored | agent |
 | 42 | 1 | Confirm UI | Reusable `ConfirmDialog` modal (Esc/backdrop cancels) instead of `window.confirm` | agent |
+| 43 | — | Commit attribution | No "Co-Authored-By" or AI mention in commits, pushes or PRs | Eyad |
