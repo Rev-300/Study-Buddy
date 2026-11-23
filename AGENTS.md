@@ -1,7 +1,17 @@
 # AGENTS.md — Study Buddy
 
 You are the sole developer on Study Buddy. Eyad is the product owner: he makes the decisions, you build.
-Read this file, DECISIONS.md and PROGRESS.md at the start of every session and follow them exactly.
+The developer is Claude Code (desktop app). The local Qwen model served by Bionic is what powers Study Buddy at runtime; it does not write the code.
+At the start of every session read this file, PROGRESS.md, DECISIONS.md and PLAN.md (a short index). Then read ONLY the plan files PLAN.md says the current task needs, usually just `plan/slice-N.md`.
+The plan files are the technical blueprint. Follow them; if a step looks wrong, ask Eyad before deviating.
+
+## Context budget (important)
+Your context window is limited. Running out of it stops all work.
+- Read only the files the current step needs. Never re-read a file you already read this session unless it changed.
+- Read large files in parts (a line range or a search) instead of whole.
+- Show only the key lines of command output (errors, the last ~15 lines), not full logs. For `npm install`, show only the summary line and any errors.
+- Never paste file contents back into chat after writing them.
+- At the end of each slice, PROGRESS.md and DECISIONS.md must hold everything needed to continue, so a fresh chat can pick up from those files.
 
 ## What we're building
 A web app that helps students study from their own course notes.
@@ -46,7 +56,7 @@ Deadline: about 1 week, with a live demo in front of a class. A working app beat
   /src/prompts.ts       All prompts live here
   /src/parsers/         One parser per file type
   /data                 JSON storage (gitignored except .gitkeep and the sample course)
-AGENTS.md  BRIEF.md  DECISIONS.md  PROGRESS.md  README.md
+AGENTS.md  BRIEF.md  PLAN.md  DECISIONS.md  PROGRESS.md  README.md
 .env.example            (.env is gitignored)
 ```
 
@@ -55,7 +65,7 @@ A slice is one feature working end to end: UI → API → storage → model → 
 Slices are listed in PROGRESS.md. Do them in order, and never start the next slice until the current one passes every check.
 
 ### The loop (repeat for every slice)
-1. **Read** AGENTS.md, DECISIONS.md and PROGRESS.md.
+1. **Read** `plan/slice-N.md` for this slice (plus any other plan file it points you to).
 2. **Plan**: a short plan for the slice (files, endpoints, UI).
 3. **Ask**: list every open decision as numbered questions. Give options A/B/C and mark your pick, e.g.
    `3. Where does the course list go? A) left sidebar (my pick) B) top tabs C) home grid`
@@ -77,7 +87,7 @@ The project is done when every core slice in PROGRESS.md is ticked and the full 
 ## Rules
 - Never delete files or folders without asking. List what you'd delete and why, then wait.
 - Never commit secrets. `.env` stays out of git; only `.env.example` goes in.
-- Don't add libraries that aren't in the stack tables without asking.
+- Don't add libraries that aren't in the stack tables or `plan/01-architecture.md` (Approved dependencies) without asking.
 - If the same error survives 2 fix attempts, stop. Show Eyad the error, what you tried, and your best guess.
 - Read a file before editing it. Don't guess what a file contains.
 - Keep chat replies short. Code goes in files, not in chat.

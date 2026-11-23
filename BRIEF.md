@@ -1,4 +1,6 @@
-# Kickoff brief — paste this into Bionic as the first message
+# Kickoff brief — paste this into a fresh Claude Code session as the first message
+
+> Note (Nov 23): Claude Code is the developer. The local Qwen model in Bionic powers the app at runtime only.
 
 ---
 

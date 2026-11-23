@@ -27,3 +27,19 @@ Every decision goes here. Never re-ask something already answered.
 | 20 | — | Question format | Numbered, options A/B/C, agent's pick marked | Eyad |
 | 21 | — | Where it runs | Repo and app on the PC, alongside the model | Eyad |
 | 22 | — | Repo | github.com/Rev-300/study-buddy | Eyad |
+| 23 | P | Model API base URL | `http://127.0.0.1:1235/v1` (Bionic; port 61186 is Bionic's UI, not the API) | agent (found) |
+| 24 | P | Model id | `qwen/qwen3.8-27b` (also loaded: `text-embedding-nomic-embed-text-v1.5`, unused) | agent (found) |
+| 25 | P | Streaming | Works: OpenAI-style `data:` chunks, ends with `data: [DONE]` | agent (found) |
+| 26 | P | Thinking output | Replies carry a separate `reasoning_content` field (no `<think>` tags in `content`). Sending `"chat_template_kwargs":{"enable_thinking":false}` + `"reasoning_effort":"none"` gives 0 reasoning tokens | agent (found) |
+| 27 | P | Speed (RX 6600 8GB, Ryzen 5 7600, 32GB RAM) | 27B model: ~2-3 tokens/s warm, first call after idle ~90s+ (model load). Too slow for a live demo as-is; see open question | agent (found) |
+| 28 | — | Who builds | Claude Code (desktop app) writes the code; local Qwen (Bionic) powers the app at runtime. Build with the 27B now; switch to a smaller Qwen via `.env` when loaded | Eyad |
+| 29 | — | Target date | Dec 4 presentation; Nov 27 bonus only if ahead | Eyad |
+| 30 | — | Question batching | Ask questions for 2+ slices at once to save round trips | Eyad |
+| 31 | 0 | App title | "Study Buddy" | Eyad |
+| 32 | 0 | Accent colour | Emerald green | Eyad |
+| 33 | 0 | Test page route | `/test` | Eyad |
+| 34 | 0 | Docs | Add PLAN.md index; AGENTS.md/BRIEF.md say Claude Code builds, local Qwen runs the app | Eyad |
+| 35 | 1 | Course layout | Left sidebar with course list; chats live inside the open course (ChatGPT style) | Eyad |
+| 36 | 1 | Routing | Small built-in router (History API), no new library | Eyad |
+| 37 | 1 | Empty state | "No courses yet. Create one to start uploading notes." | Eyad |
+| 38 | 1 | Delete confirm | "Delete '<name>'? This removes its notes and chats for good." | Eyad |
