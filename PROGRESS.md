@@ -5,13 +5,14 @@ Update this file at the end of every slice. Core slices go in order; extras only
 
 ## Core
 
-### Slice 0 — Skeleton + model ping  [ ]
-- [ ] /client, /server, .gitignore, .env.example, README exist
-- [ ] `npm run dev` starts client and server with one command
-- [ ] `GET /api/health` returns `{ ok: true }`
-- [ ] Test page: send a message → Qwen's reply streams in
-- [ ] Dark mode base layout in place
-- [ ] Pushed
+### Slice 0 — Skeleton + model ping  [x]
+- [x] /client, /server, .gitignore, .env.example, README exist
+- [x] `npm run dev` starts client and server with one command
+- [x] `GET /api/health` returns `{ ok: true }`
+- [x] Test page: send a message → Qwen's reply streams in
+- [x] Dark mode base layout in place
+- [x] Pushed
+- Notes: verified Nov 23 with qwen3.8-27b, thinking off. Short reply ~9 s, 3-sentence reply ~30 s. `.env` overrides shell vars (launcher set PORT=5173).
 
 ### Slice 1 — Courses  [ ]
 - [ ] Create, rename and delete a course (delete asks to confirm)
