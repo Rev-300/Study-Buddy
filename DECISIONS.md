@@ -43,3 +43,7 @@ Every decision goes here. Never re-ask something already answered.
 | 36 | 1 | Routing | Small built-in router (History API), no new library | Eyad |
 | 37 | 1 | Empty state | "No courses yet. Create one to start uploading notes." | Eyad |
 | 38 | 1 | Delete confirm | "Delete '<name>'? This removes its notes and chats for good." | Eyad |
+| 39 | 0 | Model timeout | 120 s with no reply bytes (idle), not 120 s total, so long slow answers aren't cut off | agent |
+| 40 | 0 | .env priority | `.env` overrides shell env vars (the preview launcher sets PORT=5173) | agent |
+| 41 | 0 | Local tooling | `.claude/` (launch config) is gitignored | agent |
+| 42 | 1 | Confirm UI | Reusable `ConfirmDialog` modal (Esc/backdrop cancels) instead of `window.confirm` | agent |
