@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #10b981; /* emerald-500 (DECISIONS #32) */
+  --color-accent-hover: #34d399;
+  --color-surface: #171717;
+  --color-panel: #212121;
+  --color-raised: #2f2f2f;
+  --color-line: #3a3a3a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-panel text-neutral-100 antialiased;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+::selection {
+  @apply bg-accent/40;
+}
