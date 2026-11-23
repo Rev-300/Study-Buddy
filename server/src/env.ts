@@ -4,7 +4,8 @@ import dotenv from "dotenv";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(here, "../..");
-dotenv.config({ path: path.join(ROOT_DIR, ".env"), quiet: true });
+// override: .env wins over shell variables (a launcher once set PORT=5173 for the client).
+dotenv.config({ path: path.join(ROOT_DIR, ".env"), quiet: true, override: true });
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
