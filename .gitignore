@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.env
+server/data/*
+!server/data/.gitkeep
+!server/data/sample/
