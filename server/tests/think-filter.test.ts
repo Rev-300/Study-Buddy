@@ -31,18 +31,74 @@ describe("plain text is never changed", () => {
   }
 });
 
+test("fuzz: 3,000 random tag-like texts without a full tag come out unchanged in random pieces", () => {
+  let seed = 42;
+  const rand = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2 ** 31), seed % n);
+  const alphabet = ["<", "/", ">", "t", "h", "i", "n", "k", " ", "\n", "a", "<thin", "</thin", "k>"];
+  let checked = 0;
+  while (checked < 3000) {
+    const text = Array.from({ length: 1 + rand(40) }, () => alphabet[rand(alphabet.length)]).join("");
+    if (text.includes("<think>") || text.includes("</think>")) continue;
+    const f = new ThinkFilter();
+    let out = "";
+    for (let i = 0; i < text.length; ) {
+      const n = 1 + rand(6);
+      out += f.push(text.slice(i, i + n));
+      i += n;
+    }
+    assert.equal(out + f.flush(), text, `input ${JSON.stringify(text)}`);
+    checked++;
+  }
+});
+
 describe("thinking is removed", () => {
   const cases: [string, string, string][] = [
     ["empty think block at start (thinking off)", "<think>\n\n</think>\n\nHello there", "Hello there"],
-    ["short orphan </think>", "Let me think about it.</think>\n\nThe answer is 4.", "The answer is 4."],
     ["think block before a long answer", `<think>${"plan ".repeat(100)}</think>\n${LONG_ANSWER}`, LONG_ANSWER],
-    ["orphan </think> then a long answer", `short plan</think>${LONG_ANSWER}`, LONG_ANSWER],
   ];
   for (const [name, input, expected] of cases) {
     for (const size of SIZES) {
       test(`${name} (pieces of ${size})`, () => assert.equal(run(input, size)[1], expected));
     }
   }
+
+  // Orphan </think> (DECISIONS #54): the tag is never shown and the answer after it is.
+  // Text before it is dropped only when it hasn't been shown yet (same chunk / chat()).
+  const orphans: [string, string, string][] = [
+    ["short orphan </think>", "Let me think about it.</think>\n\nThe answer is 4.", "The answer is 4."],
+    ["orphan </think> then a long answer", `short plan</think>${LONG_ANSWER}`, LONG_ANSWER],
+  ];
+  for (const [name, input, answer] of orphans) {
+    for (const size of SIZES) {
+      test(`${name}: tag never shown, answer shown (pieces of ${size})`, () => {
+        const [, all] = run(input, size);
+        assert.ok(!all.includes("</think>") && !all.includes("</"), all);
+        assert.ok(all.endsWith(answer), all);
+      });
+    }
+    test(`${name}: reasoning in the same chunk is dropped`, () => assert.equal(run(input, 100_000)[1], answer));
+    test(
+      `${name}: reasoning split from the tag is dropped too`,
+      { todo: "known limit (DECISIONS #54): reasoning already streamed before the tag stays visible" },
+      () => assert.equal(run(input, 3)[1], answer),
+    );
+  }
+
+  test("orphan </think> whose tag is split across chunks is still removed", () => {
+    const f = new ThinkFilter();
+    const out = ["Hello", " there</th", "ink>", " friend"].map((p) => f.push(p)).join("") + f.flush();
+    assert.ok(!out.includes("</th") && !out.includes("ink>"), out);
+    assert.ok(out.endsWith("friend"), out);
+  });
+
+  test(
+    "orphan </think> mid-answer keeps the space between words",
+    () => {
+      const f = new ThinkFilter();
+      const out = ["The answer", " is</think> 4"].map((p) => f.push(p)).join("") + f.flush();
+      assert.equal(out, "The answer is 4");
+    },
+  );
 
   test("a 5,000-char think block does not pile up in memory", () => {
     const f = new ThinkFilter();
@@ -70,13 +126,21 @@ describe("streaming still streams", () => {
     assert.ok(LONG_ANSWER.startsWith(before));
   });
 
-  test("at most the first 120 chars are held back", () => {
+  test("a short reply streams from the first push (no start hold, DECISIONS #54)", () => {
     const f = new ThinkFilter();
-    let shownAt = -1;
-    for (let i = 0; i < LONG_ANSWER.length; i++) {
-      if (f.push(LONG_ANSWER[i]) && shownAt === -1) shownAt = i + 1;
-    }
-    assert.ok(shownAt > 0 && shownAt <= 121, `first text shown after ${shownAt} chars`);
+    const pieces = ["Hi! ", "How ", "can ", "I ", "help?"];
+    const outs = pieces.map((p) => f.push(p));
+    assert.equal(outs[0], "Hi! ", "first push held back");
+    assert.deepEqual(outs, pieces, "every piece shown as it arrives");
+    assert.equal(f.flush(), "");
+  });
+
+  test("only a possible partial tag at the end is held, then released", () => {
+    const f = new ThinkFilter();
+    assert.equal(f.push("a <"), "a ");
+    assert.equal(f.push("b"), "<b");
+    assert.equal(f.push(" x </"), " x ");
+    assert.equal(f.push("p>"), "</p>");
   });
 
   test("after the first text, later text is not held back", () => {

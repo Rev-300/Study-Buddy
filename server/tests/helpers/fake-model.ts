@@ -39,6 +39,12 @@ const scenarios: Record<string, (ctx: Ctx) => Promise<void> | void> = {
   empty: (ctx) => stream(ctx, []),
   think: (ctx) => stream(ctx, ["<thi", "nk>SECRET plan", "</th", "ink>", "Answer"]),
   "think-only-close": (ctx) => stream(ctx, ["SECRET reasoning", "</think>", "Answer"]),
+  "think-only-close-same-chunk": (ctx) => stream(ctx, ["SECRET reasoning</think>\n\nAnswer"]),
+  "short-slow": (ctx) => stream(ctx, ["Hi! ", "How ", "can ", "I ", "help?"], 300),
+  "json-orphan": (ctx) => {
+    ctx.res.writeHead(200, { "Content-Type": "application/json" });
+    ctx.res.end(JSON.stringify({ choices: [{ message: { content: 'SECRET plan</think>\n{"ok":true}' } }] }));
+  },
   reasoning: (ctx) => {
     sseHead(ctx.res);
     ctx.res.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: "SECRET" } }] })}\n\n`);

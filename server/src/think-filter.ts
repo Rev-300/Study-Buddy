@@ -1,13 +1,12 @@
 // Removes Qwen "thinking" from streamed text so it never reaches the user.
 // Main protection is upstream: thinking is switched off and reasoning_content is ignored (DECISIONS #26).
 // This filter is the backup for models/servers that still put thinking in the normal text.
+// No hold-back at the start of a reply: text streams immediately (DECISIONS #54). A "</think>"
+// with no "<think>" only drops the text before it when that text hasn't been shown yet
+// (e.g. it arrived in the same chunk, or in chat()); otherwise just the tag is dropped.
 
 const OPEN = "<think>";
 const CLOSE = "</think>";
-// At the very start of a reply, hold back this many characters before showing anything.
-// If a "</think>" turns up in that window, everything before it was thinking whose
-// "<think>" was in the prompt template, and it is dropped instead of shown.
-const START_HOLD = 120;
 
 export class ThinkFilter {
   private buf = "";
@@ -28,7 +27,7 @@ export class ThinkFilter {
         }
         this.buf = this.buf.slice(end + CLOSE.length);
         this.inThink = false;
-        this.skipSpace = true;
+        this.skipSpace = !this.emitted && !out; // trim only before the first visible text
         continue;
       }
       if (this.skipSpace) {
@@ -43,7 +42,7 @@ export class ThinkFilter {
         // Nothing shown yet → what came before was thinking, drop it. Otherwise just drop the tag.
         if (this.emitted || out) out += this.buf.slice(0, close);
         this.buf = this.buf.slice(close + CLOSE.length);
-        this.skipSpace = true;
+        this.skipSpace = !this.emitted && !out;
         continue;
       }
       if (open !== -1) {
@@ -52,7 +51,6 @@ export class ThinkFilter {
         this.inThink = true;
         continue;
       }
-      if (!this.emitted && !out && this.buf.length < START_HOLD) return out;
       // Hold back a possible partial "<think>" or "</think>" at the end.
       const keep = Math.max(partialTagLength(this.buf, OPEN), partialTagLength(this.buf, CLOSE));
       out += this.buf.slice(0, this.buf.length - keep);

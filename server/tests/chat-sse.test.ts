@@ -96,11 +96,53 @@ describe("thinking never reaches the user", () => {
     assert.equal(tokensOf(events), "Visible");
   });
 
-  test("reply with only a closing </think> (Qwen template opened it) hides the reasoning and the tag", async () => {
+  // DECISIONS #54: no start hold. An orphan </think> is never shown; text before it is dropped
+  // only if it hasn't been streamed yet.
+  test("orphan </think> in its own chunk: the tag never reaches the user, the answer does", async () => {
     const { raw, events } = await chat("scenario:think-only-close");
     assert.ok(!raw.includes("</think>"), `tag leaked: ${raw}`);
-    assert.ok(!raw.includes("SECRET"), `reasoning leaked: ${raw}`);
+    assert.ok(tokensOf(events).endsWith("Answer"), tokensOf(events));
+    assert.equal(events.at(-1)!.type, "done");
+  });
+
+  test(
+    "orphan </think> split from the reasoning: the reasoning is hidden too",
+    { todo: "known limit (DECISIONS #54): reasoning already streamed before the tag stays visible" },
+    async () => {
+      const { raw } = await chat("scenario:think-only-close");
+      assert.ok(!raw.includes("SECRET"), `reasoning leaked: ${raw}`);
+    },
+  );
+
+  test("orphan </think> in the same chunk as the reasoning: both hidden", async () => {
+    const { raw, events } = await chat("scenario:think-only-close-same-chunk");
+    assert.ok(!raw.includes("</think>") && !raw.includes("SECRET"), raw);
     assert.equal(tokensOf(events), "Answer");
+  });
+});
+
+describe("streaming is progressive (DECISIONS #54: no start hold)", () => {
+  test("a short slow reply arrives word by word, the first token well before the end", async () => {
+    const t0 = Date.now();
+    const res = await fetch(app.base + "/api/test-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "scenario:short-slow" }),
+    });
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let raw = "";
+    let firstTokenAt = -1;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      raw += value;
+      if (firstTokenAt === -1 && raw.includes('"type":"token"')) firstTokenAt = Date.now() - t0;
+    }
+    const total = Date.now() - t0;
+    const events = raw.split("\n\n").filter(Boolean).map((b) => JSON.parse(b.slice(6)));
+    assert.equal(tokensOf(events), "Hi! How can I help?");
+    assert.ok(events.filter((e) => e.type === "token").length >= 4, "reply arrived as one block");
+    assert.ok(firstTokenAt >= 0 && firstTokenAt < total - 900, `first token at ${firstTokenAt} ms of ${total} ms`);
   });
 });
 

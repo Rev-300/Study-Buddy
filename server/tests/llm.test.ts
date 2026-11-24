@@ -59,6 +59,10 @@ describe("chat() (non-streaming, used for quiz JSON)", () => {
     assert.equal(body.stream, false);
   });
 
+  test("orphan </think> (no opening tag): reasoning and tag dropped, JSON kept", async () => {
+    assert.equal(await llm.chat([{ role: "user", content: "scenario:json-orphan" }]), '{"ok":true}');
+  });
+
   test("HTTP 500 -> throws 'Model request failed: 500 ...'", async () => {
     await assert.rejects(llm.chat([{ role: "user", content: "scenario:http500" }]), /Model request failed: 500 boom/);
   });
