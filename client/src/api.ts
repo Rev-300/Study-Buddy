@@ -1,5 +1,5 @@
 // All calls to the server, plus the SSE stream reader.
-import type { Course } from "./types";
+import type { Course, NoteMeta } from "./types";
 
 export type StreamEvent =
   | { type: "sources"; sources: unknown[] }
@@ -86,3 +86,34 @@ export const createCourse = (name: string) => request<Course>("/courses", { meth
 export const renameCourse = (id: string, name: string) =>
   request<Course>(`/courses/${id}`, { method: "PATCH", body: json({ name }) });
 export const deleteCourse = (id: string) => request<{ ok: true }>(`/courses/${id}`, { method: "DELETE" });
+
+// ---- Notes (Slice 2)
+export const MAX_UPLOAD_MB = 25;
+export const ACCEPTED_TYPES = [".pdf", ".txt", ".md", ".docx", ".pptx"];
+
+export const listNotes = (courseId: string) => request<NoteMeta[]>(`/courses/${courseId}/notes`);
+export const deleteNote = (courseId: string, noteId: string) =>
+  request<{ ok: true }>(`/courses/${courseId}/notes/${noteId}`, { method: "DELETE" });
+
+/** Uploads one file. Uses XHR because fetch can't report upload progress. onProgress gets 0–1. */
+export function uploadNote(courseId: string, file: File, onProgress?: (fraction: number) => void): Promise<NoteMeta> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/courses/${courseId}/notes`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    xhr.onload = () => {
+      let data: { error?: string } & Partial<NoteMeta> = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as NoteMeta);
+      else reject(new Error(data.error ?? `Upload failed (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("Can't reach the Study Buddy server. Is `npm run dev` running?"));
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}

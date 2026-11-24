@@ -1,14 +1,45 @@
-// An open course. Notes arrive in Slice 2, chats in Slice 3.
+// An open course: header + Chats / Notes / Quiz tabs (DECISIONS #44). Chats arrive in Slice 3, Quiz in Slice 4.
+import NotesPanel from "../components/NotesPanel";
+import { Link } from "../router";
 import type { Course } from "../types";
 
-export default function CoursePage({ course }: { course: Course }) {
+export type CourseTab = "chats" | "notes" | "quiz";
+const TABS: { id: CourseTab; label: string }[] = [
+  { id: "chats", label: "Chats" },
+  { id: "notes", label: "Notes" },
+  { id: "quiz", label: "Quiz" },
+];
+
+export default function CoursePage({ course, tab }: { course: Course; tab: CourseTab }) {
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col px-6 py-8">
-      <h1 className="text-2xl font-semibold">{course.name}</h1>
-      <p className="mt-1 text-sm text-neutral-500">Created {new Date(course.createdAt).toLocaleDateString()}</p>
-      <div className="mt-8 rounded-2xl border border-dashed border-line p-8 text-center text-neutral-400">
-        Notes and chats for this course will appear here.
+    <div className="flex h-full flex-col">
+      <header className="border-b border-line px-6 pt-6">
+        <h1 className="truncate text-2xl font-semibold" title={course.name}>{course.name}</h1>
+        <nav className="mt-4 flex gap-1" aria-label="Course sections">
+          {TABS.map((t) => (
+            <Link
+              key={t.id}
+              to={t.id === "chats" ? `/course/${course.id}` : `/course/${course.id}/${t.id}`}
+              className={`-mb-px border-b-2 px-4 py-2 text-sm ${
+                tab === t.id ? "border-accent text-neutral-100" : "border-transparent text-neutral-400 hover:text-neutral-200"
+              }`}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-6 py-6">
+          {tab === "notes" && <NotesPanel courseId={course.id} />}
+          {tab === "chats" && <ComingSoon text="Chat with your notes arrives in the next step. Upload notes in the Notes tab first." />}
+          {tab === "quiz" && <ComingSoon text="Quizzes from your notes are coming soon." />}
+        </div>
       </div>
     </div>
   );
+}
+
+function ComingSoon({ text }: { text: string }) {
+  return <div className="rounded-2xl border border-dashed border-line p-8 text-center text-neutral-400">{text}</div>;
 }

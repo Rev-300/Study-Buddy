@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createCourse, deleteCourse, listCourses, renameCourse } from "./api";
 import ConfirmDialog from "./components/ConfirmDialog";
 import Sidebar from "./components/Sidebar";
-import CoursePage from "./pages/CoursePage";
+import CoursePage, { type CourseTab } from "./pages/CoursePage";
 import TestPage from "./pages/TestPage";
 import { matchPath, navigate, usePath } from "./router";
 import type { Course } from "./types";
@@ -39,13 +39,15 @@ export default function App() {
 
   useEffect(() => void load(), [load]);
 
-  const courseId = matchPath("/course/:id", path)?.id;
+  const match = matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path);
+  const courseId = match?.id;
+  const tab: CourseTab | null = !match?.tab ? "chats" : match.tab === "notes" || match.tab === "quiz" ? match.tab : null;
   const course = courses.find((c) => c.id === courseId);
 
   async function create(name: string) {
     const c = await createCourse(name);
     setCourses((list) => [...list, c]);
-    navigate(`/course/${c.id}`);
+    navigate(`/course/${c.id}/notes`); // a new course is empty: start where you add notes
   }
 
   async function rename(id: string, name: string) {
@@ -79,7 +81,7 @@ export default function App() {
       </Message>
     );
   else if (loading) page = <Message title="" text="Loading…" />;
-  else if (course) page = <CoursePage key={course.id} course={course} />;
+  else if (course && tab) page = <CoursePage key={course.id} course={course} tab={tab} />;
   else if (courseId) page = <Message title="Course not found" text="It may have been deleted. Pick another course on the left." />;
   else if (courses.length === 0) page = <Message title="Study Buddy" text="No courses yet. Create one to start uploading notes." />;
   else page = <Message title="Study Buddy" text="Pick a course on the left, or create a new one." />;
