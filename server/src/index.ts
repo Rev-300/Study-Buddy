@@ -6,6 +6,7 @@ import { coursesRouter } from "./routes/courses.js";
 import { notesRouter } from "./routes/notes.js";
 import { chatsRouter } from "./routes/chats.js";
 import { messagesRouter } from "./routes/messages.js";
+import { quizzesRouter } from "./routes/quizzes.js";
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -16,6 +17,7 @@ app.use("/api", coursesRouter);
 app.use("/api", notesRouter);
 app.use("/api", chatsRouter);
 app.use("/api", messagesRouter);
+app.use("/api", quizzesRouter);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found" });
