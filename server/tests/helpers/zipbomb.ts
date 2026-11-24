@@ -50,7 +50,9 @@ export async function makeZip(entries: Entry[]): Promise<Buffer> {
 export const padded = (prefix: string, mb: number, suffix: string, fill = " ") =>
   function* () {
     yield Buffer.from(prefix);
-    const block = Buffer.alloc(1024 * 1024, fill);
+    // A whole number of `fill` repeats, so XML fills stay well-formed.
+    const unit = Buffer.byteLength(fill);
+    const block = Buffer.alloc(Math.floor((1024 * 1024) / unit) * unit, fill);
     for (let i = 0; i < mb; i++) yield block;
     yield Buffer.from(suffix);
   };
