@@ -16,7 +16,7 @@ export default function UploadZone({ courseId, onUploaded }: { courseId: string;
 
   async function uploadAll(files: File[]) {
     const queued = files.map((f) => ({ file: f, key: `${f.name}-${Date.now()}-${Math.random()}` }));
-    setItems((list) => [...list.filter((i) => i.error), ...queued.map((q) => ({ key: q.key, name: q.file.name, progress: 0 }))]);
+    setItems((list) => [...list, ...queued.map((q) => ({ key: q.key, name: q.file.name, progress: 0 }))]);
     // One at a time: keeps the server and the progress bars easy to follow.
     for (const { file, key } of queued) {
       const ext = "." + (file.name.split(".").pop() ?? "").toLowerCase();
@@ -73,7 +73,7 @@ export default function UploadZone({ courseId, onUploaded }: { courseId: string;
           ref={inputRef}
           type="file"
           multiple
-          accept={ACCEPTED_TYPES.join(",")}
+          accept={[...ACCEPTED_TYPES, ".markdown"].join(",")}
           className="hidden"
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];

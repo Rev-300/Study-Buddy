@@ -41,7 +41,9 @@ export default function App() {
 
   const match = matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path);
   const courseId = match?.id;
-  const tab: CourseTab | null = !match?.tab ? "chats" : match.tab === "notes" || match.tab === "quiz" ? match.tab : null;
+  const tabName = match?.tab?.toLowerCase();
+  const tab: CourseTab | null = !tabName ? "chats" : tabName === "notes" || tabName === "quiz" ? tabName : null;
+  const unknownPage = (path.startsWith("/course/") && !match) || (!!match && !tab);
   const course = courses.find((c) => c.id === courseId);
 
   async function create(name: string) {
@@ -81,6 +83,7 @@ export default function App() {
       </Message>
     );
   else if (loading) page = <Message title="" text="Loading…" />;
+  else if (unknownPage) page = <Message title="Page not found" text="That page doesn't exist. Pick a course on the left." />;
   else if (course && tab) page = <CoursePage key={course.id} course={course} tab={tab} />;
   else if (courseId) page = <Message title="Course not found" text="It may have been deleted. Pick another course on the left." />;
   else if (courses.length === 0) page = <Message title="Study Buddy" text="No courses yet. Create one to start uploading notes." />;

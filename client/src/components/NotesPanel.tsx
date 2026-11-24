@@ -8,6 +8,7 @@ import UploadZone from "./UploadZone";
 const TYPE_LABEL: Record<NoteMeta["fileType"], string> = { pdf: "PDF", docx: "Word", pptx: "Slides", txt: "Text", md: "Markdown" };
 
 function formatChars(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M characters`;
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k characters` : `${n} characters`;
 }
 
@@ -40,7 +41,9 @@ export default function NotesPanel({ courseId }: { courseId: string }) {
       setNotes((list) => list.filter((n) => n.id !== toRemove.id));
       setToRemove(null);
     } catch (err) {
-      setError((err as Error).message);
+      const msg = (err as Error).message;
+      if (/not found/i.test(msg)) setNotes((list) => list.filter((n) => n.id !== toRemove.id));
+      else setError(msg);
       setToRemove(null);
     } finally {
       setRemoving(false);
@@ -67,6 +70,7 @@ export default function NotesPanel({ courseId }: { courseId: string }) {
             No notes yet. Upload your lecture slides or notes so Study Buddy can answer from them.
           </p>
         )}
+        {notes.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {notes.map((n) => (
             <li key={n.id} className="flex items-center gap-3 px-4 py-3 hover:bg-raised/50">
@@ -87,6 +91,7 @@ export default function NotesPanel({ courseId }: { courseId: string }) {
             </li>
           ))}
         </ul>
+        )}
       </section>
 
       {toRemove && (
