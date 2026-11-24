@@ -14,7 +14,7 @@ async function gradeShortAnswers(items: { id: string; question: string; answer: 
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0 });
+      const reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0, maxTokens: 3000 });
       const grades = (extractJson(reply) as { grades?: unknown }).grades;
       if (!Array.isArray(grades)) continue;
       const out = new Map<string, { verdict: Verdict; feedback: string }>();

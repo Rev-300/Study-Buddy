@@ -130,6 +130,7 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
           title="Submit quiz?"
           message={`${unanswered} question${unanswered === 1 ? " is" : "s are"} unanswered and will count as wrong. Submit anyway?`}
           confirmLabel="Submit"
+          danger={false}
           onConfirm={() => submit(true)}
           onCancel={() => setAskSubmit(false)}
         />

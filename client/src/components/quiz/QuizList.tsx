@@ -9,7 +9,7 @@ import QuizSetup from "./QuizSetup";
 function status(q: QuizMeta): string {
   if (q.status === "generating") return `Writing… ${q.progress.done}/${q.progress.total}`;
   if (q.status === "failed") return "Couldn't be written";
-  if (q.status === "ready") return `${q.questionCount} questions · not submitted`;
+  if (q.status === "ready") return `${q.questionCount} question${q.questionCount === 1 ? "" : "s"} · not submitted`;
   return `${q.score!.points}/${q.score!.total} · ${q.score!.percent}%`;
 }
 

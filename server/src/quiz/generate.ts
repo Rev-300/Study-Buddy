@@ -54,8 +54,12 @@ async function writeBatch(batch: Batch): Promise<QuizQuestion[]> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let reply = "";
     try {
-      reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4 });
-      const valid = validateQuestions(extractJson(reply), batch.chunks);
+      reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4, maxTokens: 4000 });
+      const seenText = new Set<string>();
+      const valid = validateQuestions(extractJson(reply), batch.chunks).filter((q) => {
+        const key = q.question.toLowerCase();
+        return !seenText.has(key) && !!seenText.add(key);
+      });
       if (usable(valid) > usable(best)) best = valid;
     } catch (err) {
       if ((err as Error).message.startsWith("Model")) throw err; // model down/timeout: no point retrying

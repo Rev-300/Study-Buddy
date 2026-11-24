@@ -6,11 +6,12 @@ type Props = {
   message: string;
   confirmLabel?: string;
   busy?: boolean;
+  danger?: boolean; // red button for destructive actions (default); false = accent colour
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-export default function ConfirmDialog({ title, message, confirmLabel = "Delete", busy, onConfirm, onCancel }: Props) {
+export default function ConfirmDialog({ title, message, confirmLabel = "Delete", busy, danger = true, onConfirm, onCancel }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -38,7 +39,9 @@ export default function ConfirmDialog({ title, message, confirmLabel = "Delete",
           <button
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-50"
+            className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
+              danger ? "bg-red-600 text-white hover:bg-red-500" : "bg-accent text-black hover:bg-accent-hover"
+            }`}
           >
             {busy ? "Deleting…" : confirmLabel}
           </button>

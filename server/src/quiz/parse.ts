@@ -5,14 +5,18 @@ import { newId } from "../storage.js";
 import type { Chunk, QuizQuestion } from "../types.js";
 
 const MAX_TEXT = 600;
+const MAX_REPLY = 60_000; // a 20-question reply is ~30k characters
+const MAX_STARTS = 8; // "{" positions to try before giving up
 
 /**
  * Finds the first complete JSON object in a reply. Tolerates ``` fences and chatter before or
  * after it, even chatter containing braces: the object's end is found by matching braces.
  */
 export function extractJson(text: string): unknown {
-  const cleaned = text.replace(/```(?:json)?/gi, "");
-  for (let start = cleaned.indexOf("{"); start !== -1; start = cleaned.indexOf("{", start + 1)) {
+  // Bounded work: a runaway reply (a model stuck repeating "{") must not freeze the server.
+  const cleaned = text.slice(0, MAX_REPLY).replace(/```(?:json)?/gi, "");
+  let tries = 0;
+  for (let start = cleaned.indexOf("{"); start !== -1 && tries++ < MAX_STARTS; start = cleaned.indexOf("{", start + 1)) {
     const end = matchingBrace(cleaned, start);
     if (end === -1) continue;
     try {

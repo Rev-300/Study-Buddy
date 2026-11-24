@@ -41,6 +41,7 @@ export default function QuizResults({ courseId, quiz, onRetake }: { courseId: st
             title="Retake quiz?"
             message="Your current answers and score will be cleared."
             confirmLabel="Retake"
+            danger={false}
             onConfirm={retake}
             onCancel={() => setAskRetake(false)}
           />
