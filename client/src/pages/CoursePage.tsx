@@ -1,6 +1,8 @@
 // An open course: header + Chats / Notes / Quiz tabs (DECISIONS #44). Chats arrive in Slice 3, Quiz in Slice 4.
 import ChatView from "../components/ChatView";
 import NotesPanel from "../components/NotesPanel";
+import QuizList from "../components/quiz/QuizList";
+import QuizPage from "../components/quiz/QuizPage";
 import { Link } from "../router";
 import type { Chat, Course } from "../types";
 
@@ -11,9 +13,16 @@ const TABS: { id: CourseTab; label: string }[] = [
   { id: "quiz", label: "Quiz" },
 ];
 
-type Props = { course: Course; tab: CourseTab; chatId?: string; createChat: () => Promise<Chat>; onChatsChanged: () => void };
+type Props = {
+  course: Course;
+  tab: CourseTab;
+  chatId?: string;
+  quizId?: string;
+  createChat: () => Promise<Chat>;
+  onChatsChanged: () => void;
+};
 
-export default function CoursePage({ course, tab, chatId, createChat, onChatsChanged }: Props) {
+export default function CoursePage({ course, tab, chatId, quizId, createChat, onChatsChanged }: Props) {
   return (
     <div className="flex h-full flex-col">
       <header className="border-b border-line px-6 pt-6">
@@ -40,14 +49,10 @@ export default function CoursePage({ course, tab, chatId, createChat, onChatsCha
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-6 py-6">
             {tab === "notes" && <NotesPanel courseId={course.id} />}
-            {tab === "quiz" && <ComingSoon text="Quizzes from your notes are coming soon." />}
+            {tab === "quiz" && (quizId ? <QuizPage key={quizId} courseId={course.id} quizId={quizId} /> : <QuizList courseId={course.id} />)}
           </div>
         </div>
       )}
     </div>
   );
-}
-
-function ComingSoon({ text }: { text: string }) {
-  return <div className="rounded-2xl border border-dashed border-line p-8 text-center text-neutral-400">{text}</div>;
 }

@@ -1,5 +1,5 @@
 // All calls to the server, plus the SSE stream reader.
-import type { Chat, ChatMeta, Course, Location, NoteMeta } from "./types";
+import type { Chat, ChatMeta, Course, Location, NoteMeta, Quiz, QuizMeta, QuizResponse } from "./types";
 
 export type StreamEvent =
   | { type: "sources"; sources: unknown[] }
@@ -141,3 +141,21 @@ export function citeTag(fileName: string, loc: Location): string {
 export const NOT_COVERED = "Your notes for this course don't cover that.";
 /** Same as the server: the "not covered" reply, even wrapped in quotes or bold. */
 export const isNotCovered = (answer: string) => answer.replace(/[‘’]/g, "'").replace(/^[\s"'“”*_>#]+/, "").startsWith(NOT_COVERED);
+
+// ---- Quizzes (Slice 4)
+export const MAX_QUESTIONS = 20;
+const quizzes = (courseId: string) => `/courses/${courseId}/quizzes`;
+export const listQuizzes = (courseId: string) => request<QuizMeta[]>(quizzes(courseId));
+export const createQuiz = (courseId: string, mc: number, short: number, noteIds: string[]) =>
+  request<QuizMeta>(quizzes(courseId), { method: "POST", body: json({ mc, short, noteIds }) });
+export const getQuiz = (courseId: string, quizId: string) => request<Quiz>(`${quizzes(courseId)}/${quizId}`);
+export const saveResponse = (courseId: string, quizId: string, r: QuizResponse) =>
+  request<QuizResponse>(`${quizzes(courseId)}/${quizId}/responses`, { method: "PUT", body: json(r) });
+export const submitQuiz = (courseId: string, quizId: string) =>
+  request<Quiz>(`${quizzes(courseId)}/${quizId}/submit`, { method: "POST", body: json({}) });
+export const retakeQuiz = (courseId: string, quizId: string) =>
+  request<Quiz>(`${quizzes(courseId)}/${quizId}/retake`, { method: "POST", body: json({}) });
+export const renameQuiz = (courseId: string, quizId: string, name: string) =>
+  request<QuizMeta>(`${quizzes(courseId)}/${quizId}`, { method: "PATCH", body: json({ name }) });
+export const deleteQuiz = (courseId: string, quizId: string) =>
+  request<{ ok: true }>(`${quizzes(courseId)}/${quizId}`, { method: "DELETE" });

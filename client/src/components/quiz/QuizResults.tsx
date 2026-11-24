@@ -1,0 +1,64 @@
+// After Submit: score, then every question with your answer, the right answer, feedback and citation (DECISIONS #75).
+import { useState } from "react";
+import { citeTag, retakeQuiz } from "../../api";
+import type { Quiz, Verdict } from "../../types";
+import CitationChips from "../CitationChips";
+
+const BADGE: Record<Verdict, { label: string; cls: string }> = {
+  correct: { label: "Correct", cls: "bg-emerald-900/60 text-emerald-300" },
+  partial: { label: "Partly correct", cls: "bg-amber-900/60 text-amber-300" },
+  wrong: { label: "Wrong", cls: "bg-red-900/60 text-red-300" },
+};
+
+export default function QuizResults({ courseId, quiz, onRetake }: { courseId: string; quiz: Quiz; onRetake: (q: Quiz) => void }) {
+  const [error, setError] = useState("");
+  const score = quiz.score!;
+  const grade = new Map(quiz.grades?.map((g) => [g.questionId, g]));
+  const response = new Map(quiz.responses.map((r) => [r.questionId, r]));
+
+  async function retake() {
+    if (!confirm("Retake this quiz? Your current answers and score will be cleared.")) return;
+    try {
+      onRetake(await retakeQuiz(courseId, quiz.id));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-line p-6 text-center">
+        <p className="text-sm text-neutral-400">Your score</p>
+        <p className="mt-1 text-4xl font-semibold">
+          {score.points}/{score.total} <span className="text-2xl text-accent">· {score.percent}%</span>
+        </p>
+        <button onClick={retake} className="mt-4 rounded-lg bg-raised px-4 py-2 text-sm hover:bg-line">Retake quiz</button>
+        {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      </div>
+
+      <ol className="space-y-4">
+        {quiz.questions.map((q, i) => {
+          const g = grade.get(q.id);
+          const r = response.get(q.id);
+          const yours = q.type === "mc" ? (r?.choiceIndex !== undefined ? q.choices![r.choiceIndex] : "") : (r?.text?.trim() ?? "");
+          const right = q.type === "mc" ? q.choices![q.answerIndex!] : q.answer;
+          return (
+            <li key={q.id} className="rounded-2xl border border-line p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p><span className="text-neutral-500">{i + 1}.</span> {q.question}</p>
+                {g && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${BADGE[g.verdict].cls}`}>{BADGE[g.verdict].label}</span>}
+              </div>
+              <dl className="mt-3 space-y-1.5 text-sm">
+                <div><dt className="inline text-neutral-500">Your answer: </dt><dd className="inline">{yours || <em className="text-neutral-500">no answer</em>}</dd></div>
+                {g?.verdict !== "correct" && <div><dt className="inline text-neutral-500">Correct answer: </dt><dd className="inline text-emerald-300">{right}</dd></div>}
+                {g?.feedback && <div><dt className="inline text-neutral-500">Feedback: </dt><dd className="inline">{g.feedback}</dd></div>}
+                {q.explanation && <div><dt className="inline text-neutral-500">Why: </dt><dd className="inline text-neutral-300">{q.explanation}</dd></div>}
+              </dl>
+              <CitationChips courseId={courseId} sources={[q.source]} answer={citeTag(q.source.fileName, q.source.location)} />
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

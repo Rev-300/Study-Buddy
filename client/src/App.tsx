@@ -42,7 +42,12 @@ export default function App() {
   useEffect(() => void load(), [load]);
 
   const chatMatch = matchPath("/course/:id/chat/:chatId", path);
-  const match = chatMatch ? { ...chatMatch, tab: "chats" } : (matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path));
+  const quizMatch = matchPath("/course/:id/quiz/:quizId", path);
+  const match = chatMatch
+    ? { ...chatMatch, tab: "chats" }
+    : quizMatch
+      ? { ...quizMatch, tab: "quiz" }
+      : (matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path));
   const courseId = match?.id;
   const tabName = match?.tab?.toLowerCase();
   const tab: CourseTab | null = !tabName ? "chats" : tabName === "chats" || tabName === "notes" || tabName === "quiz" ? tabName : null;
@@ -108,6 +113,7 @@ export default function App() {
         course={course}
         tab={tab}
         chatId={chatMatch?.chatId}
+        quizId={quizMatch?.quizId}
         createChat={chatsState.create}
         onChatsChanged={chatsState.reload}
       />
