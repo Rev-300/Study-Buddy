@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { chatStream } from "../llm.js";
+import { testChatSystem } from "../prompts.js";
 import { clientGone, sendEvent, startSse } from "../sse.js";
 
 export const chatTestRouter = Router();
@@ -17,7 +18,7 @@ chatTestRouter.post("/test-chat", async (req, res) => {
   try {
     await chatStream(
       [
-        { role: "system", content: "You are Study Buddy, a friendly study helper. Keep replies short." },
+        { role: "system", content: testChatSystem },
         { role: "user", content: message },
       ],
       (text) => sendEvent(res, { type: "token", text }),
