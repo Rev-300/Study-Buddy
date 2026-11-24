@@ -37,6 +37,10 @@ async function holdOpen(ctx: Ctx, everyMs?: number, piece = "tick ") {
 const scenarios: Record<string, (ctx: Ctx) => Promise<void> | void> = {
   hello: (ctx) => stream(ctx, ["Hel", "lo", " world"]),
   empty: (ctx) => stream(ctx, []),
+  blank: (ctx) => stream(ctx, ["  ", "\n"]),
+  "not-covered": (ctx) => stream(ctx, ["Your notes for this course ", "don't cover that.", " Try uploading notes on it."]),
+  "not-covered-quoted": (ctx) => stream(ctx, ['"Your notes for this course don\'t cover that."', " Try uploading notes on it."]),
+  "not-covered-bold": (ctx) => stream(ctx, ["**Your notes for this course don't cover that.**", " Upload notes on it."]),
   think: (ctx) => stream(ctx, ["<thi", "nk>SECRET plan", "</th", "ink>", "Answer"]),
   "think-only-close": (ctx) => stream(ctx, ["SECRET reasoning", "</think>", "Answer"]),
   "think-only-close-same-chunk": (ctx) => stream(ctx, ["SECRET reasoning</think>\n\nAnswer"]),
