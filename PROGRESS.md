@@ -45,12 +45,17 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - Review (Nov 24, break-it subagent, 3 rounds): suite 427 tests, 423 pass, 0 fail, 4 todo. Found and fixed: chips pointing at excerpts the model never saw, chat delete/create/rename races with course delete, not-covered detection (quotes, bold, curly apostrophe, heading), damaged chat files, empty replies, answers not stopped when leaving a chat, popover cut off.
 - Left: Eyad asks questions about his real notes and sends a screenshot. Test course "ZZ slice3 test" can be deleted.
 
-### Slice 4 — Quiz me  [ ]
-- [ ] Pick the course (and optionally specific notes) and number of questions
-- [ ] Multiple choice, one at a time, instant right/wrong + explanation with citation
-- [ ] Final score screen
-- [ ] Bad JSON from the model → retry once, then a friendly error
-- [ ] Pushed
+### Slice 4 — Quiz me  [x]
+(Design changed by Eyad, DECISIONS #67–75.)
+- [x] Pick the notes and how many multiple-choice and short-answer questions (up to 20)
+- [x] Written in batches of 5 with a progress bar; every question validated (4 distinct choices, valid answer, real citation); bad JSON → retry once → friendly error
+- [x] One question at a time, answers saved as you go; Submit reveals score (points + %), answers, short-answer feedback and citations
+- [x] Short answers graded by the model: correct / partly (½) / wrong
+- [x] Saved quizzes in the Quiz tab: "Quiz N" names, rename, delete, retake
+- [x] Pushed
+- Notes: verified Nov 24 on qwen3.5-9b: 6 questions in 112 s, 4 in 65 s, 5 (3 mc + 2 short) in 81 s; submit + short-answer grading 5–9 s; answers never sent before Submit.
+- Review (Nov 24, break-it subagent, 3 rounds): suite 527 tests, 523 pass, 0 fail, 4 todo (100 quiz tests). 12 bugs found and fixed (null items, typed retry, duplicates, submit 404, damaged/null quiz files, brace chatter, quadratic JSON search, keeping batches written before a model failure, numeric choices, list refresh, confirm dialogs). One test changed with reviewer agreement (DECISIONS #78).
+- Left: test courses "ZZ slice3 test" and "ZZ quiz dev test" can be deleted.
 
 ### Slice 5 — Explain simpler  [ ]
 - [ ] "Explain simpler" on any chat answer and quiz explanation

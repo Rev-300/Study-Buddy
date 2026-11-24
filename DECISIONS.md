@@ -82,3 +82,4 @@ Every decision goes here. Never re-ask something already answered.
 | 75 | 4 | Results screen | Points and percent (e.g. 7.5/10, 75%), then each question with your answer, the correct answer, feedback for short answers and the citation | Eyad (pick) |
 | 76 | 5 | Explain simpler button | Under every chat answer and every quiz explanation on the results screen | Eyad (pick) |
 | 77 | 5 | Explain simpler result | Inline, in a box under the original | Eyad (pick) |
+| 78 | 4 | Test changed (with reviewer agreement) | "model dies on batch 2" now expects batch 1 kept (ready + note "model stopped responding"), answers still hidden — replaces "whole quiz fails", following the reviewer's own risk note | Eyad rule / reviewer agreed |
