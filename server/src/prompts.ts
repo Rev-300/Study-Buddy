@@ -62,3 +62,38 @@ export function answerMessages(history: Message[], question: string, chunks: Chu
 
 /** Slice 0 model test page. */
 export const testChatSystem = "You are Study Buddy, a friendly study helper. Keep replies short.";
+
+// ---- Quiz (Slice 4)
+export const RETRY_JSON = "Return only valid JSON. No text before or after it, no code fences.";
+
+export const quizSystem = `You write exam questions for a university student, using ONLY the note excerpts given.
+Return ONLY a JSON object, no other text, in exactly this shape:
+{"questions":[
+  {"type":"mc","question":"...","choices":["...","...","...","..."],"answerIndex":0,"explanation":"...","sourceTag":"[file p.1]"},
+  {"type":"short","question":"...","answer":"...","explanation":"...","sourceTag":"[file p.1]"}
+]}
+Rules:
+- "mc": exactly 4 choices, one correct, answerIndex is its position (0-3). Wrong choices must be plausible but clearly wrong according to the notes.
+- "short": a question answerable in 1-2 sentences; "answer" is the model answer taken from the notes.
+- "explanation": one or two sentences saying why the answer is right, based on the notes.
+- "sourceTag": copy exactly one tag shown above the excerpt the question comes from.
+- Each question tests a different fact. Spread questions across the excerpts. No questions about file names or page numbers.`;
+
+export function quizUser(mc: number, short: number, chunks: Chunk[]): string {
+  const want = [mc ? `${mc} multiple-choice ("mc")` : "", short ? `${short} short-answer ("short")` : ""].filter(Boolean).join(" and ");
+  return `Write ${want} questions (${mc + short} in total) from these note excerpts:\n\n${excerpts(chunks)}`;
+}
+
+export const gradeSystem = `You grade a student's short answers against the model answers from their course notes.
+For each item decide:
+- "correct": the student's answer has the key idea of the model answer (wording can differ).
+- "partial": the student's answer is on the right track but misses or confuses an important part.
+- "wrong": the answer is wrong, off-topic or empty.
+Give one short, kind sentence of feedback that says what was right or missing.
+Return ONLY JSON in exactly this shape: {"grades":[{"id":"q1","verdict":"correct","feedback":"..."}]}`;
+
+export function gradeUser(items: { id: string; question: string; answer: string; student: string }[]): string {
+  return items
+    .map((i) => `id: ${i.id}\nQuestion: ${i.question}\nModel answer: ${i.answer}\nStudent answer: ${i.student}`)
+    .join("\n\n---\n\n");
+}
