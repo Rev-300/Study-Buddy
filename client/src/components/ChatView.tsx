@@ -1,0 +1,120 @@
+// A chat with your notes: history, streaming answer, Stop, and the question box.
+import { useEffect, useRef, useState } from "react";
+import { getChat, listNotes, streamPost } from "../api";
+import { Link, navigate } from "../router";
+import type { Chat, Message, Source } from "../types";
+import Composer from "./Composer";
+import MessageBubble from "./MessageBubble";
+
+type Props = {
+  courseId: string;
+  chatId?: string;
+  createChat: () => Promise<Chat>;
+  onChanged: () => void; // chat list needs a refresh (new title / order)
+};
+
+export default function ChatView({ courseId, chatId, createChat, onChanged }: Props) {
+  const [chat, setChat] = useState<Chat | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [streamingId, setStreamingId] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [noteCount, setNoteCount] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(true);
+
+  useEffect(() => {
+    listNotes(courseId).then((n) => setNoteCount(n.length)).catch(() => setNoteCount(null));
+  }, [courseId]);
+
+  useEffect(() => {
+    setLoadError("");
+    if (!chatId) return setChat(null);
+    if (chat?.id === chatId) return; // we just created it ourselves
+    abortRef.current?.abort();
+    setChat(null);
+    getChat(courseId, chatId).then(setChat).catch((e) => setLoadError((e as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, chatId]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Keep the newest text in view, unless the user scrolled up to read.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [chat]);
+
+  const patchMessage = (id: string, patch: (m: Message) => Message) =>
+    setChat((c) => (c ? { ...c, messages: c.messages.map((m) => (m.id === id ? patch(m) : m)) } : c));
+
+  async function ask(question: string) {
+    let current = chat;
+    if (!current) {
+      current = await createChat();
+      setChat(current);
+      navigate(`/course/${courseId}/chat/${current.id}`, true);
+    }
+    const now = new Date().toISOString();
+    const tempId = `pending-${Date.now()}`;
+    const userMsg: Message = { id: `${tempId}-q`, role: "user", content: question, createdAt: now };
+    const answer: Message = { id: tempId, role: "assistant", content: "", sources: [], createdAt: now };
+    setChat({ ...current, messages: [...current.messages, userMsg, answer] });
+    setStreamingId(tempId);
+    stickRef.current = true;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    try {
+      await streamPost(
+        `/courses/${courseId}/chats/${current.id}/messages`,
+        { content: question },
+        (ev) => {
+          if (ev.type === "sources") patchMessage(tempId, (m) => ({ ...m, sources: ev.sources as Source[] }));
+          if (ev.type === "token") patchMessage(tempId, (m) => ({ ...m, content: m.content + ev.text }));
+          if (ev.type === "error") setErrors((e) => ({ ...e, [tempId]: ev.error }));
+        },
+        ctrl.signal,
+      );
+    } catch (err) {
+      setErrors((e) => ({ ...e, [tempId]: (err as Error).message }));
+    } finally {
+      setStreamingId(null);
+      abortRef.current = null;
+      onChanged();
+    }
+  }
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
+  if (loadError) return <p className="p-8 text-center text-neutral-400">{loadError}</p>;
+  const messages = chat?.messages ?? [];
+
+  return (
+    <div className="flex h-full flex-col">
+      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl space-y-6 px-6 py-6">
+          {noteCount === 0 && (
+            <p className="rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+              This course has no notes yet, so there's nothing to answer from.{" "}
+              <Link to={`/course/${courseId}/notes`} className="underline">Upload notes</Link> first.
+            </p>
+          )}
+          {chatId && !chat && <p className="text-center text-sm text-neutral-500">Loading chat…</p>}
+          {!chatId && messages.length === 0 && (
+            <div className="py-16 text-center">
+              <h2 className="text-xl font-semibold">Ask your notes</h2>
+              <p className="mt-2 text-neutral-400">Answers come only from this course's notes, with the page or slide they came from.</p>
+            </div>
+          )}
+          {messages.map((m) => (
+            <MessageBubble key={m.id} courseId={courseId} message={m} streaming={m.id === streamingId} error={errors[m.id]} />
+          ))}
+        </div>
+      </div>
+      <Composer busy={!!streamingId} onSend={ask} onStop={() => abortRef.current?.abort()} />
+    </div>
+  );
+}

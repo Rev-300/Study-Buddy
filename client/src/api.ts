@@ -1,5 +1,5 @@
 // All calls to the server, plus the SSE stream reader.
-import type { Course, NoteMeta } from "./types";
+import type { Chat, ChatMeta, Course, Location, NoteMeta } from "./types";
 
 export type StreamEvent =
   | { type: "sources"; sources: unknown[] }
@@ -117,3 +117,25 @@ export function uploadNote(courseId: string, file: File, onProgress?: (fraction:
     xhr.send(form);
   });
 }
+
+// ---- Chats (Slice 3)
+export const listChats = (courseId: string) => request<ChatMeta[]>(`/courses/${courseId}/chats`);
+export const createChat = (courseId: string) =>
+  request<Chat>(`/courses/${courseId}/chats`, { method: "POST", body: json({}) });
+export const getChat = (courseId: string, chatId: string) => request<Chat>(`/courses/${courseId}/chats/${chatId}`);
+export const renameChat = (courseId: string, chatId: string, title: string) =>
+  request<ChatMeta>(`/courses/${courseId}/chats/${chatId}`, { method: "PATCH", body: json({ title }) });
+export const deleteChat = (courseId: string, chatId: string) =>
+  request<{ ok: true }>(`/courses/${courseId}/chats/${chatId}`, { method: "DELETE" });
+
+export type Excerpt = { fileName: string; location: Location; text: string };
+export const getExcerpt = (courseId: string, chunkId: string) => request<Excerpt>(`/courses/${courseId}/chunks/${chunkId}`);
+
+/** Same tag format as the server's citeTag: [lecture3.pdf p.12], [deck.pptx slide 3], [doc.docx §Intro]. */
+export function citeTag(fileName: string, loc: Location): string {
+  const where =
+    loc.kind === "page" ? `p.${loc.value}` : loc.kind === "slide" ? `slide ${loc.value}` : loc.kind === "lines" ? `lines ${loc.value}` : `§${loc.value}`;
+  return `[${fileName} ${where}]`;
+}
+
+export const NOT_COVERED = "Your notes for this course don't cover that.";

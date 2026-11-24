@@ -1,5 +1,5 @@
 // Left sidebar: app title, course list, new course, model test link.
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "../router";
 import type { Course } from "../types";
 import CourseItem from "./CourseItem";
@@ -11,9 +11,10 @@ type Props = {
   onCreate: (name: string) => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (course: Course) => void;
+  underActive?: ReactNode; // shown below the open course (its chats)
 };
 
-export default function Sidebar({ courses, loading, activeId, onCreate, onRename, onDelete }: Props) {
+export default function Sidebar({ courses, loading, activeId, onCreate, onRename, onDelete, underActive }: Props) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -79,13 +80,15 @@ export default function Sidebar({ courses, loading, activeId, onCreate, onRename
         {loading && <p className="px-3 py-2 text-sm text-neutral-500">Loading…</p>}
         {!loading && courses.length === 0 && <p className="px-3 py-2 text-sm text-neutral-500">No courses yet.</p>}
         {courses.map((c) => (
-          <CourseItem
-            key={c.id}
-            course={c}
-            active={c.id === activeId}
-            onRename={(n) => onRename(c.id, n)}
-            onDelete={() => onDelete(c)}
-          />
+          <Fragment key={c.id}>
+            <CourseItem
+              course={c}
+              active={c.id === activeId}
+              onRename={(n) => onRename(c.id, n)}
+              onDelete={() => onDelete(c)}
+            />
+            {c.id === activeId && underActive}
+          </Fragment>
         ))}
       </nav>
 

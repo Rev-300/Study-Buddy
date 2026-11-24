@@ -1,7 +1,8 @@
 // An open course: header + Chats / Notes / Quiz tabs (DECISIONS #44). Chats arrive in Slice 3, Quiz in Slice 4.
+import ChatView from "../components/ChatView";
 import NotesPanel from "../components/NotesPanel";
 import { Link } from "../router";
-import type { Course } from "../types";
+import type { Chat, Course } from "../types";
 
 export type CourseTab = "chats" | "notes" | "quiz";
 const TABS: { id: CourseTab; label: string }[] = [
@@ -10,7 +11,9 @@ const TABS: { id: CourseTab; label: string }[] = [
   { id: "quiz", label: "Quiz" },
 ];
 
-export default function CoursePage({ course, tab }: { course: Course; tab: CourseTab }) {
+type Props = { course: Course; tab: CourseTab; chatId?: string; createChat: () => Promise<Chat>; onChatsChanged: () => void };
+
+export default function CoursePage({ course, tab, chatId, createChat, onChatsChanged }: Props) {
   return (
     <div className="flex h-full flex-col">
       <header className="border-b border-line px-6 pt-6">
@@ -29,13 +32,18 @@ export default function CoursePage({ course, tab }: { course: Course; tab: Cours
           ))}
         </nav>
       </header>
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-6 py-6">
-          {tab === "notes" && <NotesPanel courseId={course.id} />}
-          {tab === "chats" && <ComingSoon text="Chat with your notes arrives in the next step. Upload notes in the Notes tab first." />}
-          {tab === "quiz" && <ComingSoon text="Quizzes from your notes are coming soon." />}
+      {tab === "chats" ? (
+        <div className="min-h-0 flex-1">
+          <ChatView courseId={course.id} chatId={chatId} createChat={createChat} onChanged={onChatsChanged} />
         </div>
-      </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-3xl px-6 py-6">
+            {tab === "notes" && <NotesPanel courseId={course.id} />}
+            {tab === "quiz" && <ComingSoon text="Quizzes from your notes are coming soon." />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

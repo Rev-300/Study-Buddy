@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { createCourse, deleteCourse, listCourses, renameCourse } from "./api";
 import ConfirmDialog from "./components/ConfirmDialog";
+import ChatList from "./components/ChatList";
 import Sidebar from "./components/Sidebar";
+import { useChats } from "./hooks/useChats";
 import CoursePage, { type CourseTab } from "./pages/CoursePage";
 import TestPage from "./pages/TestPage";
 import { matchPath, navigate, usePath } from "./router";
-import type { Course } from "./types";
+import type { ChatMeta, Course } from "./types";
 
 function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
   return (
@@ -39,13 +41,28 @@ export default function App() {
 
   useEffect(() => void load(), [load]);
 
-  const match = matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path);
+  const chatMatch = matchPath("/course/:id/chat/:chatId", path);
+  const match = chatMatch ? { ...chatMatch, tab: "chats" } : (matchPath("/course/:id", path) ?? matchPath("/course/:id/:tab", path));
   const courseId = match?.id;
   const tabName = match?.tab?.toLowerCase();
-  const tab: CourseTab | null = !tabName ? "chats" : tabName === "notes" || tabName === "quiz" ? tabName : null;
+  const tab: CourseTab | null = !tabName ? "chats" : tabName === "chats" || tabName === "notes" || tabName === "quiz" ? tabName : null;
   const knownTop = path === "/" || path === "/test";
   const unknownPage = (!knownTop && !match) || (!!match && !tab);
   const course = courses.find((c) => c.id === courseId);
+  const chatsState = useChats(course?.id);
+  const [chatToDelete, setChatToDelete] = useState<ChatMeta | null>(null);
+
+  async function confirmDeleteChat() {
+    if (!chatToDelete || !course) return;
+    try {
+      await chatsState.remove(chatToDelete.id);
+      if (chatMatch?.chatId === chatToDelete.id) navigate(`/course/${course.id}`, true);
+    } catch (err) {
+      alert((err as Error).message);
+    } finally {
+      setChatToDelete(null);
+    }
+  }
 
   async function create(name: string) {
     const c = await createCourse(name);
@@ -85,7 +102,16 @@ export default function App() {
     );
   else if (loading) page = <Message title="" text="Loading…" />;
   else if (unknownPage) page = <Message title="Page not found" text="That page doesn't exist. Pick a course on the left." />;
-  else if (course && tab) page = <CoursePage key={course.id} course={course} tab={tab} />;
+  else if (course && tab) page = (
+      <CoursePage
+        key={course.id}
+        course={course}
+        tab={tab}
+        chatId={chatMatch?.chatId}
+        createChat={chatsState.create}
+        onChatsChanged={chatsState.reload}
+      />
+    );
   else if (courseId) page = <Message title="Course not found" text="It may have been deleted. Pick another course on the left." />;
   else if (courses.length === 0) page = <Message title="Study Buddy" text="No courses yet. Create one to start uploading notes." />;
   else page = <Message title="Study Buddy" text="Pick a course on the left, or create a new one." />;
@@ -99,8 +125,29 @@ export default function App() {
         onCreate={create}
         onRename={rename}
         onDelete={setToDelete}
+        underActive={
+          course && (
+            <ChatList
+              courseId={course.id}
+              chats={chatsState.chats}
+              loading={chatsState.loading}
+              activeChatId={chatMatch?.chatId}
+              onNew={() => navigate(`/course/${course.id}`)}
+              onRename={chatsState.rename}
+              onDelete={setChatToDelete}
+            />
+          )
+        }
       />
       <main className="min-w-0 flex-1">{page}</main>
+      {chatToDelete && (
+        <ConfirmDialog
+          title="Delete chat?"
+          message={`Delete '${chatToDelete.title}'? Its messages will be gone for good.`}
+          onConfirm={confirmDeleteChat}
+          onCancel={() => setChatToDelete(null)}
+        />
+      )}
       {toDelete && (
         <ConfirmDialog
           title="Delete course?"
