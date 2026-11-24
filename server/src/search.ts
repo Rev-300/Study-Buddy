@@ -30,7 +30,13 @@ async function getIndex(courseId: string): Promise<Entry> {
     fields: ["text", "fileName"],
     storeFields: [],
     processTerm,
-    searchOptions: { boost: { text: 1, fileName: 0.5 }, prefix: true, fuzzy: 0.2, processTerm },
+    // Prefix/fuzzy only for longer words: short ones ("won", "cup") matched unrelated text.
+    searchOptions: {
+      boost: { text: 1, fileName: 0.5 },
+      prefix: (term: string) => term.length >= 4,
+      fuzzy: (term: string) => (term.length >= 5 ? 0.2 : 0),
+      processTerm,
+    },
   });
   const chunks = new Map<string, Chunk>();
   for (const note of notes) for (const c of note.chunks) chunks.set(c.id, c);
