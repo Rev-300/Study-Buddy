@@ -59,3 +59,6 @@ export type Quiz = {
   responses: { questionId: string; choiceIndex: number; correct: boolean }[];
   score?: number;
 };
+
+/** What every parser returns: text plus where it came from (page, slide, section…). */
+export type ParsedBlock = { text: string; location: Location };
