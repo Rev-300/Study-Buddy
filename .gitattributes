@@ -1,0 +1,6 @@
+# Test and sample files must stay byte-for-byte (PDF offsets break if line endings change).
+server/tests/fixtures/** binary
+server/data/sample/** binary
+*.pdf binary
+*.docx binary
+*.pptx binary
