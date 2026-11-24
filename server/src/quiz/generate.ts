@@ -47,17 +47,20 @@ async function writeBatch(batch: Batch): Promise<QuizQuestion[]> {
     { role: "user" as const, content: quizUser(batch.mc, batch.short, batch.chunks) },
   ];
   const need = batch.mc + batch.short;
+  // Only questions of the asked-for types count (5 short answers don't help a 5-mc batch).
+  const usable = (qs: QuizQuestion[]) =>
+    Math.min(batch.mc, qs.filter((q) => q.type === "mc").length) + Math.min(batch.short, qs.filter((q) => q.type === "short").length);
   let best: QuizQuestion[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     let reply = "";
     try {
       reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4 });
       const valid = validateQuestions(extractJson(reply), batch.chunks);
-      if (valid.length > best.length) best = valid;
+      if (usable(valid) > usable(best)) best = valid;
     } catch (err) {
       if ((err as Error).message.startsWith("Model")) throw err; // model down/timeout: no point retrying
     }
-    if (best.length >= Math.ceil(need / 2)) break;
+    if (usable(best) >= Math.ceil(need / 2)) break;
   }
   const mc = best.filter((q) => q.type === "mc").slice(0, batch.mc);
   const short = best.filter((q) => q.type === "short").slice(0, batch.short);
@@ -77,9 +80,25 @@ export async function generateQuiz(courseId: string, quizId: string): Promise<vo
 
       const batches = planBatches(chunks, quiz.settings.mc, quiz.settings.short);
       const seen = new Set<string>();
+      let stoppedEarly = false;
       for (const batch of batches) {
-        const fresh = (await writeBatch(batch)).filter((q) => !seen.has(q.question.toLowerCase()));
-        fresh.forEach((q) => seen.add(q.question.toLowerCase()));
+        let written: QuizQuestion[];
+        try {
+          written = await writeBatch(batch);
+        } catch (err) {
+          // The model failed partway: keep the batches already written (if any) instead of losing them.
+          const done = (await changeQuiz(courseId, quizId, (q) => q.questions.length));
+          if (!done) throw err;
+          stoppedEarly = true;
+          break;
+        }
+        // No repeats, within this batch or across batches.
+        const fresh = written.filter((q) => {
+          const key = q.question.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
         await changeQuiz(courseId, quizId, (q) => {
           q.questions.push(...fresh);
           q.progress.done = Math.min(q.progress.total, q.progress.done + batch.mc + batch.short);
@@ -93,7 +112,9 @@ export async function generateQuiz(courseId: string, quizId: string): Promise<vo
           return;
         }
         q.status = "ready";
-        if (q.questions.length < wanted) q.note = `Only ${q.questions.length} of ${wanted} questions could be written.`;
+        if (q.questions.length < wanted) {
+          q.note = `Only ${q.questions.length} of ${wanted} questions could be written${stoppedEarly ? " (the model stopped responding)" : ""}.`;
+        }
       });
     });
   } catch (err) {

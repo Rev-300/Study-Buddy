@@ -98,6 +98,7 @@ quizzesRouter.put("/courses/:id/quizzes/:quizId/responses", async (req, res) => 
 
 quizzesRouter.post("/courses/:id/quizzes/:quizId/submit", async (req, res) => {
   const { id: courseId, quizId } = req.params;
+  await requireCourse(courseId);
   const current = await readQuiz(courseId, quizId);
   if (current.status !== "ready") throw new HttpError(409, current.status === "submitted" ? "This quiz was already submitted." : "This quiz isn't ready yet.");
   const result = await gradeQuiz(current); // may call the model (short answers); outside the lock

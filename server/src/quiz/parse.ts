@@ -6,16 +6,44 @@ import type { Chunk, QuizQuestion } from "../types.js";
 
 const MAX_TEXT = 600;
 
-/** Finds the JSON object in a reply (tolerates ``` fences and chatter around it). */
+/**
+ * Finds the first complete JSON object in a reply. Tolerates ``` fences and chatter before or
+ * after it, even chatter containing braces: the object's end is found by matching braces.
+ */
 export function extractJson(text: string): unknown {
   const cleaned = text.replace(/```(?:json)?/gi, "");
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end <= start) throw new Error("no JSON object in reply");
-  return JSON.parse(cleaned.slice(start, end + 1));
+  for (let start = cleaned.indexOf("{"); start !== -1; start = cleaned.indexOf("{", start + 1)) {
+    const end = matchingBrace(cleaned, start);
+    if (end === -1) continue;
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch {
+      /* not JSON from here; try the next "{" */
+    }
+  }
+  throw new Error("no JSON object in reply");
 }
 
-const str = (v: unknown, max = MAX_TEXT) => (typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null);
+/** Index of the "}" closing the "{" at `start` (skipping braces inside strings), or -1. */
+function matchingBrace(s: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+const str = (v: unknown, max = MAX_TEXT) => {
+  const s = typeof v === "number" && Number.isFinite(v) ? String(v) : v; // e.g. choices [2, 4, 6, 8]
+  return typeof s === "string" && s.trim() && s.trim().length <= max ? s.trim() : null;
+};
 const normTag = (t: string) => t.trim().replace(/^\[|\]$/g, "").replace(/\s+/g, " ").toLowerCase();
 
 /** Fisher–Yates shuffle of the choices; answerIndex follows the right answer. */
@@ -35,6 +63,7 @@ export function validateQuestions(raw: unknown, chunks: Chunk[]): QuizQuestion[]
   const byTag = new Map(chunks.map((c) => [normTag(citeTag(c.fileName, c.location)), c]));
   const out: QuizQuestion[] = [];
   for (const item of list) {
+    if (!item || typeof item !== "object") continue;
     const q = item as Record<string, unknown>;
     const question = str(q.question);
     const explanation = str(q.explanation) ?? "";

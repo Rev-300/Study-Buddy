@@ -24,7 +24,12 @@ export async function readQuiz(courseId: string, quizId: string): Promise<Quiz> 
     if (err instanceof SyntaxError) throw new HttpError(500, "This quiz's file is damaged. You can delete the quiz.");
     throw err;
   }
-  if (!quiz || !Array.isArray(quiz.questions) || !Array.isArray(quiz.responses)) throw new HttpError(404, "Quiz not found");
+  if (!quiz) throw new HttpError(404, "Quiz not found");
+  const ok =
+    typeof quiz === "object" && Array.isArray(quiz.questions) && Array.isArray(quiz.responses) &&
+    typeof quiz.name === "string" && typeof quiz.createdAt === "string" && typeof quiz.status === "string" &&
+    !!quiz.settings && !!quiz.progress;
+  if (!ok) throw new HttpError(500, "This quiz's file is damaged. You can delete the quiz.");
   return quiz;
 }
 
