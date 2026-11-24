@@ -1,6 +1,7 @@
 // Courses CRUD. List lives in data/courses.json; each course's files in data/courses/<id>/.
 import { Router } from "express";
-import { courseDir, dataPath, isId, newId, readJson, removeDir, writeJson } from "../storage.js";
+import { HttpError } from "../errors.js";
+import { courseDir, dataPath, isId, newId, readJson, removeDir, updateJson } from "../storage.js";
 import type { Course } from "../types.js";
 
 export const coursesRouter = Router();
@@ -8,19 +9,41 @@ export const coursesRouter = Router();
 const COURSES_FILE = dataPath("courses.json");
 const MAX_NAME = 60;
 
-export const listCourses = () => readJson<Course[]>(COURSES_FILE, []);
+/** Reads courses.json. A file that isn't a list is reported, never overwritten. */
+export async function listCourses(): Promise<Course[]> {
+  const damaged = () => new HttpError(500, "server/data/courses.json is damaged (it should be a list). Fix or remove it.");
+  let data: unknown;
+  try {
+    data = await readJson<unknown>(COURSES_FILE, []);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw damaged();
+    throw err;
+  }
+  if (!Array.isArray(data)) throw damaged();
+  return data as Course[];
+}
+
+/** Locked read-change-save of the course list, so requests at the same time can't lose changes. */
+const changeCourses = <R>(change: (courses: Course[]) => R | Promise<R>) =>
+  updateJson(COURSES_FILE, listCourses, change);
 
 export async function getCourse(id: string): Promise<Course | undefined> {
   if (!isId(id)) return undefined;
   return (await listCourses()).find((c) => c.id === id);
 }
 
-/** Trims and validates a course name. Returns an error message, or the clean name. */
-function cleanName(raw: unknown): { name?: string; error?: string } {
-  if (typeof raw !== "string" || !raw.trim()) return { error: "Course name is required" };
+/** Trims and validates a course name. Throws a 400 if it's no good. */
+function cleanName(raw: unknown): string {
+  if (typeof raw !== "string" || !raw.trim()) throw new HttpError(400, "Course name is required");
   const name = raw.trim().replace(/\s+/g, " ");
-  if (name.length > MAX_NAME) return { error: `Course name must be ${MAX_NAME} characters or less` };
-  return { name };
+  if (name.length > MAX_NAME) throw new HttpError(400, `Course name must be ${MAX_NAME} characters or less`);
+  return name;
+}
+
+function findIndex(courses: Course[], id: string): number {
+  const index = courses.findIndex((c) => c.id === id);
+  if (index === -1) throw new HttpError(404, "Course not found");
+  return index;
 }
 
 coursesRouter.get("/courses", async (_req, res) => {
@@ -28,32 +51,28 @@ coursesRouter.get("/courses", async (_req, res) => {
 });
 
 coursesRouter.post("/courses", async (req, res) => {
-  const { name, error } = cleanName(req.body?.name);
-  if (error) return void res.status(400).json({ error });
-  const course: Course = { id: newId(), name: name!, createdAt: new Date().toISOString() };
-  const courses = await listCourses();
-  courses.push(course);
-  await writeJson(COURSES_FILE, courses);
+  const name = cleanName(req.body?.name);
+  const course: Course = { id: newId(), name, createdAt: new Date().toISOString() };
+  await changeCourses((courses) => void courses.push(course));
   res.status(201).json(course);
 });
 
 coursesRouter.patch("/courses/:id", async (req, res) => {
-  const { name, error } = cleanName(req.body?.name);
-  if (error) return void res.status(400).json({ error });
-  const courses = await listCourses();
-  const course = courses.find((c) => c.id === req.params.id);
-  if (!course) return void res.status(404).json({ error: "Course not found" });
-  course.name = name!;
-  await writeJson(COURSES_FILE, courses);
+  const name = cleanName(req.body?.name);
+  const course = await changeCourses((courses) => {
+    const c = courses[findIndex(courses, req.params.id)];
+    c.name = name;
+    return c;
+  });
   res.json(course);
 });
 
 coursesRouter.delete("/courses/:id", async (req, res) => {
-  const courses = await listCourses();
-  const index = courses.findIndex((c) => c.id === req.params.id);
-  if (index === -1) return void res.status(404).json({ error: "Course not found" });
-  const [removed] = courses.splice(index, 1);
-  await writeJson(COURSES_FILE, courses);
-  await removeDir(courseDir(removed.id));
+  await changeCourses(async (courses) => {
+    const index = findIndex(courses, req.params.id);
+    // Remove the folder first: if that fails, the course stays listed instead of leaving an orphan folder.
+    await removeDir(courseDir(courses[index].id));
+    courses.splice(index, 1);
+  });
   res.json({ ok: true });
 });

@@ -1,11 +1,13 @@
 // The ONLY file that talks to the model (Bionic's OpenAI-compatible API).
 import { env } from "./env.js";
+import { ThinkFilter } from "./think-filter.js";
 
 export type LlmMessage = { role: "system" | "user" | "assistant"; content: string };
 export type LlmOptions = { temperature?: number; maxTokens?: number; signal?: AbortSignal };
 
 // No reply bytes for this long = give up. Long answers may stream for longer than this in total.
-const IDLE_TIMEOUT_MS = 120_000;
+// LLM_IDLE_TIMEOUT_MS exists only so tests can use a short timeout.
+const IDLE_TIMEOUT_MS = Number(process.env.LLM_IDLE_TIMEOUT_MS) || 120_000;
 
 function body(messages: LlmMessage[], opts: LlmOptions, stream: boolean) {
   return JSON.stringify({
@@ -28,9 +30,18 @@ function idleController(outer?: AbortSignal) {
     clearTimeout(timer);
     timer = setTimeout(() => ctrl.abort(new Error("Model timed out (no reply for 120 s)")), IDLE_TIMEOUT_MS);
   };
-  outer?.addEventListener("abort", () => ctrl.abort(outer.reason), { once: true });
+  const onOuterAbort = () => ctrl.abort(outer!.reason);
+  // An already-aborted signal never fires "abort", so check it now: don't call the model at all.
+  if (outer?.aborted) ctrl.abort(outer.reason);
+  else outer?.addEventListener("abort", onOuterAbort, { once: true });
   kick();
-  return { signal: ctrl.signal, kick, stop: () => clearTimeout(timer) };
+  /** Stops the timer and closes the model connection (harmless if the reply already finished). */
+  const close = () => {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", onOuterAbort);
+    if (!ctrl.signal.aborted) ctrl.abort(new Error("Model request closed"));
+  };
+  return { signal: ctrl.signal, kick, close };
 }
 
 async function post(payload: string, signal: AbortSignal): Promise<Response> {
@@ -53,47 +64,17 @@ async function post(payload: string, signal: AbortSignal): Promise<Response> {
   return res;
 }
 
-/** Removes <think>…</think> blocks from streamed text, in case the model emits them anyway. */
-export class ThinkFilter {
-  private buf = "";
-  private inThink = false;
-  push(text: string): string {
-    this.buf += text;
-    let out = "";
-    for (;;) {
-      if (this.inThink) {
-        const end = this.buf.indexOf("</think>");
-        if (end === -1) return out; // keep buffering
-        this.buf = this.buf.slice(end + 8).replace(/^\s+/, "");
-        this.inThink = false;
-      } else {
-        const start = this.buf.indexOf("<think>");
-        if (start !== -1) {
-          out += this.buf.slice(0, start);
-          this.buf = this.buf.slice(start + 7);
-          this.inThink = true;
-          continue;
-        }
-        // Hold back a possible partial "<think" at the end.
-        const keep = partialTagLength(this.buf, "<think>");
-        out += this.buf.slice(0, this.buf.length - keep);
-        this.buf = this.buf.slice(this.buf.length - keep);
-        return out;
-      }
-    }
-  }
-  flush(): string {
-    const rest = this.inThink ? "" : this.buf;
-    this.buf = "";
-    return rest;
-  }
-}
 
-function partialTagLength(s: string, tag: string): number {
-  for (let n = Math.min(tag.length - 1, s.length); n > 0; n--) {
-    if (tag.startsWith(s.slice(-n))) return n;
+export { ThinkFilter };
+
+type StreamLine = { error?: { message?: string } | string; choices?: { delta?: { content?: string } }[] };
+
+function parseLine(data: string): StreamLine {
+  try {
+    return JSON.parse(data) as StreamLine;
+  } catch {
+    throw new Error("Model request failed: the model sent a reply that couldn't be read");
   }
-  return 0;
 }
 
 /** Non-streaming call (used for quiz JSON). Returns the reply text. */
@@ -101,12 +82,18 @@ export async function chat(messages: LlmMessage[], opts: LlmOptions = {}): Promi
   const idle = idleController(opts.signal);
   try {
     const res = await post(body(messages, opts, false), idle.signal);
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    let data: { choices?: { message?: { content?: string } }[] };
+    try {
+      data = (await res.json()) as typeof data;
+    } catch {
+      if (idle.signal.aborted && idle.signal.reason instanceof Error) throw idle.signal.reason;
+      throw new Error("Model request failed: the model sent a reply that couldn't be read");
+    }
     const text = data.choices?.[0]?.message?.content ?? "";
     const filter = new ThinkFilter();
     return (filter.push(text) + filter.flush()).trim();
   } finally {
-    idle.stop();
+    idle.close();
   }
 }
 
@@ -141,10 +128,7 @@ export async function chatStream(
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
         if (data === "[DONE]") continue;
-        const json = JSON.parse(data) as {
-          error?: { message?: string } | string;
-          choices?: { delta?: { content?: string } }[];
-        };
+        const json = parseLine(data);
         if (json.error) {
           const msg = typeof json.error === "string" ? json.error : json.error.message;
           throw new Error(`Model request failed: ${msg ?? "unknown error"}`);
@@ -156,9 +140,13 @@ export async function chatStream(
     emit(filter.flush());
     return full;
   } catch (err) {
+    // Show any text the filter was still holding back, so a reply cut short keeps what arrived
+    // (not when the browser left: nobody is listening).
+    if (!opts.signal?.aborted) emit(filter.flush());
     if (idle.signal.aborted && idle.signal.reason instanceof Error) throw idle.signal.reason;
     throw err;
   } finally {
-    idle.stop();
+    // Always close the model connection, so an error can't leave the model generating.
+    idle.close();
   }
 }

@@ -29,30 +29,61 @@ export async function ensureDir(dir: string): Promise<void> {
 }
 
 export async function readJson<T>(file: string, fallback: T): Promise<T> {
+  let text: string;
   try {
-    return JSON.parse(await fs.readFile(file, "utf8")) as T;
+    text = await fs.readFile(file, "utf8");
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return fallback;
     throw err;
   }
+  // Notepad and PowerShell 5.1 save UTF-8 with a BOM, which JSON.parse rejects.
+  return JSON.parse(text.replace(/^﻿/, "")) as T;
 }
 
-// Writes to the same file are queued so two requests can't interleave.
-const queues = new Map<string, Promise<void>>();
+// One queue per file: read-modify-write and plain writes run one at a time, so
+// two requests at once can't overwrite each other's changes.
+const queues = new Map<string, Promise<unknown>>();
+
+function withFileLock<R>(file: string, task: () => Promise<R>): Promise<R> {
+  const prev = queues.get(file) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(task);
+  queues.set(file, next);
+  next
+    .finally(() => {
+      if (queues.get(file) === next) queues.delete(file);
+    })
+    .catch(() => {});
+  return next;
+}
+
+let tmpCounter = 0;
+
+async function atomicWrite(file: string, data: unknown): Promise<void> {
+  await ensureDir(path.dirname(file));
+  const tmp = `${file}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+  await renameWithRetry(tmp, file);
+}
 
 export function writeJson(file: string, data: unknown): Promise<void> {
-  const prev = queues.get(file) ?? Promise.resolve();
-  const next = prev.catch(() => {}).then(async () => {
-    await ensureDir(path.dirname(file));
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
-    await renameWithRetry(tmp, file);
+  return withFileLock(file, () => atomicWrite(file, data));
+}
+
+/**
+ * Locked read-modify-write. `read` loads (and validates) the current data; `change` edits it
+ * in place and returns a result. The file is saved only if `change` doesn't throw.
+ */
+export function updateJson<T, R>(
+  file: string,
+  read: () => Promise<T>,
+  change: (data: T) => R | Promise<R>,
+): Promise<R> {
+  return withFileLock(file, async () => {
+    const data = await read();
+    const result = await change(data);
+    await atomicWrite(file, data);
+    return result;
   });
-  queues.set(file, next);
-  next.finally(() => {
-    if (queues.get(file) === next) queues.delete(file);
-  });
-  return next;
 }
 
 // Windows can briefly lock a file (antivirus, indexer) and make rename fail with EPERM/EBUSY.
