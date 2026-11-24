@@ -34,13 +34,16 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - Review (Nov 24, break-it subagent, 4 rounds): suite now 382 tests, 378 pass, 0 fail, 4 todo. Found and fixed: zip-bomb crash (PPTX/DOCX), duplicate-name and course-delete races, chunker dropping leading punctuation, code-fence/heading-only/UTF-16 text issues, emoji names, heading-spam crash, unsavable tiny-section notes, note-cache leak, slow huge PDFs (page cap), 6 UI issues.
 - Left: Eyad uploads his real AI Lab files and sends a screenshot. Test course "ZZ slice2 curl test" can be deleted.
 
-### Slice 3 — Chats with citations  [ ]
-- [ ] Multiple chats per course: new chat, switch chats, rename, delete
-- [ ] Question → search this course's notes → Qwen answers, streaming
-- [ ] Every answer cites sources, e.g. `[lecture3.pdf p.12]`
-- [ ] Question not covered by the notes → says so instead of making things up
-- [ ] Chat history saved and still there after restarting
-- [ ] Pushed
+### Slice 3 — Chats with citations  [x]
+- [x] Multiple chats per course: new chat, switch chats, rename, delete
+- [x] Question → search this course's notes → Qwen answers, streaming
+- [x] Every answer cites sources, e.g. `[lecture3.pdf p.12]`
+- [x] Question not covered by the notes → says so instead of making things up
+- [x] Chat history saved and still there after restarting
+- [x] Pushed
+- Notes: verified Nov 24 in the browser with qwen3.5-9b: cited answers (~7 s), not-covered with no sources, chip excerpt popover, auto titles, Stop keeps the partial answer, chats survive reload. Course isolation and restart persistence covered by tests.
+- Review (Nov 24, break-it subagent, 3 rounds): suite 427 tests, 423 pass, 0 fail, 4 todo. Found and fixed: chips pointing at excerpts the model never saw, chat delete/create/rename races with course delete, not-covered detection (quotes, bold, curly apostrophe, heading), damaged chat files, empty replies, answers not stopped when leaving a chat, popover cut off.
+- Left: Eyad asks questions about his real notes and sends a screenshot. Test course "ZZ slice3 test" can be deleted.
 
 ### Slice 4 — Quiz me  [ ]
 - [ ] Pick the course (and optionally specific notes) and number of questions

@@ -65,3 +65,9 @@ Every decision goes here. Never re-ask something already answered.
 | 58 | 2 | Safety limits | Zip entries: XML ≤ 20 MB each, ≤ 200 MB unpacked total; ≤ 30M characters per note; ≤ 100,000 sections/chunks per file; PDFs ≤ 2,000 pages. Each gives a clear 400 | agent (from review) |
 | 59 | 2 | New course lands on | Notes tab (an empty course needs notes first) | agent |
 | 60 | 2 | Pages | Unknown URLs show "Page not found"; tab names are case-insensitive | agent (from review) |
+| 61 | 3 | Excerpt for a chip | New endpoint `GET /api/courses/:id/chunks/:chunkId` → `{ fileName, location, text }` (needed for #50) | agent |
+| 62 | 3 | Sources shown | Only the excerpts actually sent to the model (fit in ~6,000 chars); chips show the tags the answer cites (all if it cites none); "not covered" answers keep no sources | agent (from review) |
+| 63 | 3 | One answer at a time | A second question in the same chat while one streams → 409 "Wait for the current answer…"; other chats are unaffected | agent |
+| 64 | 3 | Search tuning | Stop words dropped from queries; prefix search only for words ≥ 4 letters, fuzzy only ≥ 5 (short words matched unrelated notes); one retry with the 3 longest words if nothing matches | agent |
+| 65 | 3 | Answer prompt | Use every relevant excerpt even if it only states a fact; partial answers say what's missing; "not covered" reply adds no facts or citations (fixed over-strict refusals and outside-knowledge leaks seen with qwen3.5-9b) | agent |
+| 66 | 3 | Empty answer | An empty model reply ends with an error ("The model sent an empty answer…") instead of saving nothing | agent (from review) |
