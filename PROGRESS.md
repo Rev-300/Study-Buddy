@@ -23,13 +23,16 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - Notes: verified Nov 23 in the browser (create Math + History, rename Math to Calculus, delete History, restart). API: empty/too-long names give 400, non-UUID ids give 404, delete removes the course folder.
 - Review (Nov 24, break-it subagent, 3 rounds, covers Slices 0+1): `npm test` = 232 tests, 228 pass, 0 fail, 4 todo. Bugs found and fixed: lost updates on concurrent course changes, model connection left open after stream errors, raw parse errors shown to users, think-tag leaks, BOM/damaged courses.json, already-aborted signal, delete order, router crash on bad %-escapes. Open todos (known limits, accepted): reasoning streamed before a stray `</think>` (2 tests), long reasoning before a stray `</think>`, literal `<think>` in a real answer hides the rest. Model switched to qwen3.5-9b; start hold removed (DECISIONS #53, #54).
 
-### Slice 2 — Upload notes to a course  [ ]
-- [ ] Upload PDF, TXT, MD, DOCX, PPTX to the open course
-- [ ] Text extracted with its location (page / slide / section), chunked and saved per course
-- [ ] Notes list shows name, type, size of extracted text, upload date
-- [ ] Remove a note (asks to confirm)
-- [ ] Unsupported or broken file → clear error message, app doesn't crash
-- [ ] Pushed
+### Slice 2 — Upload notes to a course  [x]
+- [x] Upload PDF, TXT, MD, DOCX, PPTX to the open course
+- [x] Text extracted with its location (page / slide / section), chunked and saved per course
+- [x] Notes list shows name, type, size of extracted text, upload date
+- [x] Remove a note (asks to confirm)
+- [x] Unsupported or broken file → clear error message, app doesn't crash
+- [x] Pushed
+- Notes: verified Nov 24 with generated files (all 5 types, slide order 1..11, zip/scanned/broken/empty/duplicate/26 MB errors) via curl and in the browser (drag-and-drop, progress, per-file errors, remove + confirm).
+- Review (Nov 24, break-it subagent, 4 rounds): suite now 382 tests, 378 pass, 0 fail, 4 todo. Found and fixed: zip-bomb crash (PPTX/DOCX), duplicate-name and course-delete races, chunker dropping leading punctuation, code-fence/heading-only/UTF-16 text issues, emoji names, heading-spam crash, unsavable tiny-section notes, note-cache leak, slow huge PDFs (page cap), 6 UI issues.
+- Left: Eyad uploads his real AI Lab files and sends a screenshot. Test course "ZZ slice2 curl test" can be deleted.
 
 ### Slice 3 — Chats with citations  [ ]
 - [ ] Multiple chats per course: new chat, switch chats, rename, delete

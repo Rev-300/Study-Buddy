@@ -59,3 +59,9 @@ Every decision goes here. Never re-ask something already answered.
 | 52 | — | Review rule | Every slice: a fresh subagent reviews it and writes break-it tests (`node:test`, `npm test`); all must pass before the slice passes; suite kept as regression tests. Rule lives in AGENTS.md; CLAUDE.md points to it | Eyad |
 | 53 | — | Runtime model | `qwen/qwen3.5-9b` (Q4_K_M, 6.5 GB) replaces the 27B. Measured Nov 24: ~9 tok/s, first token 0.4 s, 0 reasoning tokens with thinking off; cites correctly, refuses off-topic, quiz JSON valid 3/3 (~15 s per question) | Eyad (downloaded) + agent (tested) |
 | 54 | 0 | Think filter start hold | Removed. Replies stream from the first word. Thinking is blocked upstream (thinking off, reasoning_content ignored); the filter still strips `<think>` blocks and stray `</think>` tags, but reasoning streamed before a stray `</think>` can show (known limit, todo test) | Eyad |
+| 55 | 2 | Test files location | Generated fixtures in `server/tests/fixtures/` (script `server/scripts/make-fixtures.ts`); `server/data/sample/` stays for the demo course | agent |
+| 56 | 2 | Duplicate file names | Same name in one course (case-insensitive) → 409 "already in this course, remove it first" | agent |
+| 57 | 2 | Citation names | DOCX text before the first heading = section "Start"; DOCX without headings = "part N" (15 paragraphs each); TXT/MD text before the first heading = line range | agent |
+| 58 | 2 | Safety limits | Zip entries: XML ≤ 20 MB each, ≤ 200 MB unpacked total; ≤ 30M characters per note; ≤ 100,000 sections/chunks per file; PDFs ≤ 2,000 pages. Each gives a clear 400 | agent (from review) |
+| 59 | 2 | New course lands on | Notes tab (an empty course needs notes first) | agent |
+| 60 | 2 | Pages | Unknown URLs show "Page not found"; tab names are case-insensitive | agent (from review) |
