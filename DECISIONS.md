@@ -71,3 +71,14 @@ Every decision goes here. Never re-ask something already answered.
 | 64 | 3 | Search tuning | Stop words dropped from queries; prefix search only for words ≥ 4 letters, fuzzy only ≥ 5 (short words matched unrelated notes); one retry with the 3 longest words if nothing matches | agent |
 | 65 | 3 | Answer prompt | Use every relevant excerpt even if it only states a fact; partial answers say what's missing; "not covered" reply adds no facts or citations (fixed over-strict refusals and outside-knowledge leaks seen with qwen3.5-9b) | agent |
 | 66 | 3 | Empty answer | An empty model reply ends with an error ("The model sent an empty answer…") instead of saving nothing | agent (from review) |
+| 67 | 4 | Quiz size and types | Up to 20 questions per quiz, multiple choice and/or short answer. Setup has two counts: "Multiple choice" and "Short answer" (each 0–20, total 1–20, default 5 MC + 0 short) | Eyad |
+| 68 | 4 | Notes for a quiz | Pick which notes to be quizzed on (all ticked by default) | Eyad |
+| 69 | 4 | Answers revealed | At the end, after Submit: score plus every question's answer (not after each question) | Eyad |
+| 70 | 4 | Saved quizzes | Listed in the Quiz tab (name, date, score) with "New quiz"; default names "Quiz 1", "Quiz 2"…; rename, delete (confirm) and retake (clears answers) | Eyad |
+| 71 | 4 | Short-answer grading | The model compares the student's answer with the answer from the notes: correct / partly correct (½ point) / wrong, plus one line of feedback | Eyad (pick) |
+| 72 | 4 | Long quizzes | Written in batches of 5 with a progress bar ("Writing questions 6–10 of 20…"); the quiz starts when all are ready | Eyad (pick) |
+| 73 | 4 | Taking a quiz | One question at a time, Back/Next, Submit at the end; answers saved as you go so an unfinished quiz can be resumed | Eyad (pick) |
+| 74 | 4 | Choices | Multiple-choice options shuffled on the server | Eyad (pick) |
+| 75 | 4 | Results screen | Points and percent (e.g. 7.5/10, 75%), then each question with your answer, the correct answer, feedback for short answers and the citation | Eyad (pick) |
+| 76 | 5 | Explain simpler button | Under every chat answer and every quiz explanation on the results screen | Eyad (pick) |
+| 77 | 5 | Explain simpler result | Inline, in a box under the original | Eyad (pick) |
