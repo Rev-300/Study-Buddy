@@ -43,7 +43,8 @@ export default function App() {
   const courseId = match?.id;
   const tabName = match?.tab?.toLowerCase();
   const tab: CourseTab | null = !tabName ? "chats" : tabName === "notes" || tabName === "quiz" ? tabName : null;
-  const unknownPage = (path.startsWith("/course/") && !match) || (!!match && !tab);
+  const knownTop = path === "/" || path === "/test";
+  const unknownPage = (!knownTop && !match) || (!!match && !tab);
   const course = courses.find((c) => c.id === courseId);
 
   async function create(name: string) {

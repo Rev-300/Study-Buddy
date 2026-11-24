@@ -5,6 +5,7 @@ import type { FileType, ParsedBlock } from "../types.js";
 import { parseDocx } from "./docx.js";
 import { parsePdf } from "./pdf.js";
 import { parsePptx } from "./pptx.js";
+import { MAX_BLOCKS, tooManyPieces } from "./limits.js";
 import { parseText } from "./text.js";
 
 const PARSERS: Record<FileType, (b: Buffer) => ParsedBlock[] | Promise<ParsedBlock[]>> = {
@@ -29,5 +30,6 @@ export async function parseFile(fileName: string, buffer: Buffer): Promise<{ fil
     throw new HttpError(400, `Unsupported file type. Upload one of: ${SUPPORTED.map((t) => "." + t).join(", ")}.`);
   }
   const blocks = await PARSERS[fileType](buffer);
+  if (blocks.length > MAX_BLOCKS) throw tooManyPieces();
   return { fileType, blocks };
 }

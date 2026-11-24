@@ -5,7 +5,9 @@ import { Router, type NextFunction, type Request, type Response } from "express"
 import multer from "multer";
 import { chunkBlocks } from "../chunk.js";
 import { HttpError } from "../errors.js";
+import { forgetNote, forgetUnder, readNoteCached } from "../note-cache.js";
 import { fileTypeOf, parseFile } from "../parsers/index.js";
+import { MAX_CHUNKS, tooManyPieces } from "../parsers/limits.js";
 import { courseDir, courseLockKey, isId, newId, readJson, withLock, writeJson } from "../storage.js";
 import type { Note, NoteMeta } from "../types.js";
 import { getCourse } from "./courses.js";
@@ -66,7 +68,10 @@ export async function listNotes(courseId: string): Promise<Note[]> {
     throw err;
   }
   const notes: Note[] = [];
-  for (const f of files.filter((f) => f.endsWith(".json"))) {
+  const jsonFiles = files.filter((f) => f.endsWith(".json"));
+  // Drop cached notes whose files are gone (deleted notes), so the cache can't grow forever.
+  forgetUnder(notesDir(courseId), new Set(jsonFiles.map((f) => path.join(notesDir(courseId), f))));
+  for (const f of jsonFiles) {
     try {
       const note = await readNoteCached(path.join(notesDir(courseId), f));
       if (note) notes.push(note);
@@ -75,25 +80,6 @@ export async function listNotes(courseId: string): Promise<Note[]> {
     }
   }
   return notes.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
-}
-
-// Parsed note files, re-read only when the file changes (big notes are slow to parse).
-const cache = new Map<string, { mtimeMs: number; size: number; note: Note }>();
-
-async function readNoteCached(file: string): Promise<Note | null> {
-  let stat;
-  try {
-    stat = await fs.stat(file);
-  } catch {
-    cache.delete(file);
-    return null;
-  }
-  const hit = cache.get(file);
-  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) return hit.note;
-  const note = await readJson<Note | null>(file, null);
-  if (!note || !Array.isArray(note.chunks)) return null;
-  cache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, note });
-  return note;
 }
 
 notesRouter.get("/courses/:id/notes", async (req, res) => {
@@ -137,6 +123,7 @@ notesRouter.post("/courses/:id/notes", async (req, _res, next) => {
     uploadedAt: new Date().toISOString(),
     chunks: chunkBlocks(id, fileName, blocks),
   };
+  if (note.chunks.length > MAX_CHUNKS) throw tooManyPieces();
   // Duplicate check and save under the course lock: two uploads of one name can't both win,
   // and a course deleted meanwhile is not brought back.
   await withLock(courseLockKey(courseId), async () => {
@@ -161,6 +148,7 @@ notesRouter.delete("/courses/:id/notes/:noteId", async (req, res) => {
     const note = await readJson<Note | null>(noteFile, null);
     if (!note) throw new HttpError(404, "Note not found");
     await fs.rm(noteFile, { force: true });
+    forgetNote(noteFile);
     await fs.rm(path.join(uploadsDir(courseId), `${noteId}.${note.fileType}`), { force: true });
   });
   res.json({ ok: true });

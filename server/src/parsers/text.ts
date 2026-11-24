@@ -1,6 +1,7 @@
 // TXT / MD: split on markdown headings (# … ######) into sections, else into 40-line blocks.
 import type { ParsedBlock } from "../types.js";
 import { tidy } from "./decode.js";
+import { MAX_BLOCKS, tooManyPieces } from "./limits.js";
 
 const BLOCK_LINES = 40;
 const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
@@ -20,6 +21,7 @@ function bySections(lines: string[]): ParsedBlock[] {
   const push = () => {
     const t = tidy(body.join("\n"));
     if (!t && !title) return;
+    if (blocks.length >= MAX_BLOCKS) throw tooManyPieces();
     blocks.push({
       // A heading with no body (e.g. an outline) still keeps its own text.
       text: title ? (t ? `${title}\n${t}` : title) : t,

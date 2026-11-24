@@ -1,6 +1,7 @@
 // Courses CRUD. List lives in data/courses.json; each course's files in data/courses/<id>/.
 import { Router } from "express";
 import { HttpError } from "../errors.js";
+import { forgetUnder } from "../note-cache.js";
 import { courseDir, courseLockKey, dataPath, isId, newId, readJson, removeDir, updateJson, withLock } from "../storage.js";
 import type { Course } from "../types.js";
 
@@ -80,6 +81,7 @@ coursesRouter.delete("/courses/:id", async (req, res) => {
       deleted.add(id); // uploads waiting on this lock will see the course is gone
       try {
         await removeDir(courseDir(id));
+        forgetUnder(courseDir(id));
       } catch (err) {
         deleted.delete(id);
         throw err;
