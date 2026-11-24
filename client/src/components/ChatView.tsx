@@ -29,9 +29,9 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
 
   useEffect(() => {
     setLoadError("");
-    if (!chatId) return setChat(null);
     if (chat?.id === chatId) return; // we just created it ourselves
-    abortRef.current?.abort();
+    abortRef.current?.abort(); // leaving a chat (or starting a new one) stops its answer
+    if (!chatId) return setChat(null);
     setChat(null);
     getChat(courseId, chatId).then(setChat).catch((e) => setLoadError((e as Error).message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +89,14 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
     if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
 
-  if (loadError) return <p className="p-8 text-center text-neutral-400">{loadError}</p>;
+  if (loadError) {
+    return (
+      <div className="p-8 text-center text-neutral-400">
+        <p>{loadError}</p>
+        <Link to={`/course/${courseId}`} className="mt-3 inline-block text-accent underline">Start a new chat</Link>
+      </div>
+    );
+  }
   const messages = chat?.messages ?? [];
 
   return (

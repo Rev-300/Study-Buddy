@@ -1,6 +1,6 @@
 // One chat message: the user's question (right) or Study Buddy's answer (left, Markdown + citations).
 import ReactMarkdown from "react-markdown";
-import { NOT_COVERED } from "../api";
+import { isNotCovered } from "../api";
 import type { Message } from "../types";
 import CitationChips from "./CitationChips";
 
@@ -10,7 +10,7 @@ export default function MessageBubble({ courseId, message, streaming, error }: P
   if (message.role === "user") {
     return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-raised px-4 py-2.5">{message.content}</div>;
   }
-  const notCovered = message.content.trim().startsWith(NOT_COVERED);
+  const notCovered = isNotCovered(message.content);
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-sm font-bold text-black" aria-hidden>
@@ -26,7 +26,7 @@ export default function MessageBubble({ courseId, message, streaming, error }: P
           streaming && <p className="text-sm text-neutral-400">Searching your notes and thinking…</p>
         )}
         {error && <p className="mt-2 rounded-lg border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
-        {!streaming && !notCovered && <CitationChips courseId={courseId} sources={message.sources ?? []} />}
+        {!streaming && !notCovered && <CitationChips courseId={courseId} sources={message.sources ?? []} answer={message.content} />}
       </div>
     </div>
   );

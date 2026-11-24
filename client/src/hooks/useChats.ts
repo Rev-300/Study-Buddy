@@ -39,7 +39,7 @@ export function useChats(courseId: string | undefined) {
     },
     rename: async (chatId: string, title: string) => {
       const meta = await renameChat(courseId!, chatId, title);
-      setChats((list) => list.map((c) => (c.id === chatId ? meta : c)));
+      setChats((list) => [meta, ...list.filter((c) => c.id !== chatId)]);
     },
     remove: async (chatId: string) => {
       await deleteChat(courseId!, chatId);

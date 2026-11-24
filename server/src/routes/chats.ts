@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
 import { HttpError } from "../errors.js";
-import { courseDir, isId, newId, readJson, removeDir, updateJson, writeJson } from "../storage.js";
+import { courseDir, courseLockKey, isId, newId, readJson, removeDir, updateJson, withLock, writeJson } from "../storage.js";
 import type { Chat, ChatMeta } from "../types.js";
 import { getCourse } from "./courses.js";
 import { listNotes } from "./notes.js";
@@ -25,7 +25,13 @@ export async function requireCourse(courseId: string) {
 /** Reads a chat, or throws 404. Validates ids before they touch a path. */
 export async function readChat(courseId: string, chatId: string): Promise<Chat> {
   if (!isId(chatId)) throw new HttpError(404, "Chat not found");
-  const chat = await readJson<Chat | null>(chatFile(courseId, chatId), null);
+  let chat: Chat | null;
+  try {
+    chat = await readJson<Chat | null>(chatFile(courseId, chatId), null);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new HttpError(500, "This chat's file is damaged. You can delete the chat.");
+    throw err;
+  }
   if (!chat || !Array.isArray(chat.messages)) throw new HttpError(404, "Chat not found");
   return chat;
 }
@@ -68,7 +74,11 @@ chatsRouter.post("/courses/:id/chats", async (req, res) => {
   const title = req.body?.title === undefined ? NEW_CHAT_TITLE : cleanTitle(req.body.title);
   const now = new Date().toISOString();
   const chat: Chat = { id: newId(), courseId: req.params.id, title, createdAt: now, updatedAt: now, messages: [] };
-  await writeJson(chatFile(chat.courseId, chat.id), chat);
+  // Under the course lock: a course being deleted can't get its chats folder recreated.
+  await withLock(courseLockKey(chat.courseId), async () => {
+    await requireCourse(chat.courseId);
+    await writeJson(chatFile(chat.courseId, chat.id), chat);
+  });
   res.status(201).json(chat);
 });
 
@@ -90,8 +100,17 @@ chatsRouter.patch("/courses/:id/chats/:chatId", async (req, res) => {
 
 chatsRouter.delete("/courses/:id/chats/:chatId", async (req, res) => {
   await requireCourse(req.params.id);
-  await readChat(req.params.id, req.params.chatId); // 404 if missing
-  await removeDir(chatFile(req.params.id, req.params.chatId));
+  if (!isId(req.params.chatId)) throw new HttpError(404, "Chat not found");
+  const file = chatFile(req.params.id, req.params.chatId);
+  // Same lock as saving messages, so a question being saved can't write the chat back after this.
+  await withLock(file, async () => {
+    try {
+      await fs.access(file);
+    } catch {
+      throw new HttpError(404, "Chat not found");
+    }
+    await removeDir(file); // works even if the file is damaged
+  });
   res.json({ ok: true });
 });
 

@@ -20,17 +20,31 @@ Rules:
 - Only if NO excerpt is relevant, reply exactly: "${NOT_COVERED}" followed by one short sentence suggesting the student upload notes on that topic. Add no facts and no citations in that case.
 - Be clear and concise. Use short paragraphs or bullet points, and Markdown for lists and bold.`;
 
-/** Excerpts block for the prompt, capped at ~6,000 characters in total. */
-export function excerpts(chunks: Chunk[], maxChars = 6000): string {
-  const parts: string[] = [];
+export const MAX_EXCERPT_CHARS = 6000;
+
+const block = (c: Chunk) => `${citeTag(c.fileName, c.location)}\n${c.text}`;
+
+/** The search hits that fit in the prompt (~6,000 characters). Only these may be shown as sources. */
+export function fitExcerpts(chunks: Chunk[], maxChars = MAX_EXCERPT_CHARS): Chunk[] {
+  const fit: Chunk[] = [];
   let used = 0;
   for (const c of chunks) {
-    const block = `${citeTag(c.fileName, c.location)}\n${c.text}`;
-    if (used + block.length > maxChars && parts.length) break;
-    parts.push(block.slice(0, maxChars));
-    used += block.length;
+    const len = block(c).length;
+    if (used + len > maxChars && fit.length) break;
+    fit.push(c);
+    used += len;
   }
-  return parts.join("\n\n---\n\n");
+  return fit;
+}
+
+/** Excerpts block for the prompt. Pass chunks already chosen by fitExcerpts. */
+export function excerpts(chunks: Chunk[]): string {
+  return chunks.map((c) => block(c).slice(0, MAX_EXCERPT_CHARS)).join("\n\n---\n\n");
+}
+
+/** True if an answer is the "not covered" reply, even wrapped in quotes or bold. */
+export function isNotCovered(answer: string): boolean {
+  return answer.replace(/^[\s"'“”‘’*_>]+/, "").startsWith(NOT_COVERED);
 }
 
 export function answerUser(question: string, chunks: Chunk[]): string {

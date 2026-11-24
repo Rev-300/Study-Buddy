@@ -3,7 +3,7 @@
 import { Router } from "express";
 import { HttpError } from "../errors.js";
 import { chatStream } from "../llm.js";
-import { answerMessages, NOT_COVERED } from "../prompts.js";
+import { answerMessages, fitExcerpts, isNotCovered } from "../prompts.js";
 import { search } from "../search.js";
 import { clientGone, sendEvent, startSse } from "../sse.js";
 import { newId } from "../storage.js";
@@ -48,7 +48,8 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
       return before;
     });
 
-    const chunks = await search(courseId, content);
+    // Only excerpts that fit in the prompt are sent, so only those may appear as sources.
+    const chunks = fitExcerpts(await search(courseId, content));
     const sources: Source[] = chunks.map((c) => ({ fileName: c.fileName, location: c.location, chunkId: c.id }));
 
     startSse(res);
@@ -72,7 +73,7 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
       try {
         await changeChat(courseId, chatId, (chat) => {
           // A "not covered" answer used none of the excerpts, so it keeps no sources.
-          const used = answer.trim().startsWith(NOT_COVERED) ? [] : sources;
+          const used = isNotCovered(answer) ? [] : sources;
           chat.messages.push({ id: assistantId, role: "assistant", content: answer, sources: used, createdAt: new Date().toISOString() });
           chat.updatedAt = new Date().toISOString();
         });
@@ -82,6 +83,7 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
       }
     }
     if (!signal.aborted) {
+      if (!failure && !answer.trim()) failure = new Error("The model sent an empty answer. Please try again.");
       if (failure) sendEvent(res, { type: "error", error: failure.message });
       else sendEvent(res, { type: "done", messageId: assistantId });
     }
