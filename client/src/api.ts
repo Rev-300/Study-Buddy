@@ -140,4 +140,4 @@ export function citeTag(fileName: string, loc: Location): string {
 
 export const NOT_COVERED = "Your notes for this course don't cover that.";
 /** Same as the server: the "not covered" reply, even wrapped in quotes or bold. */
-export const isNotCovered = (answer: string) => answer.replace(/^[\s"'“”‘’*_>]+/, "").startsWith(NOT_COVERED);
+export const isNotCovered = (answer: string) => answer.replace(/[‘’]/g, "'").replace(/^[\s"'“”*_>#]+/, "").startsWith(NOT_COVERED);

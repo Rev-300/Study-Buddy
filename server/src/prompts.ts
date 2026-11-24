@@ -42,9 +42,9 @@ export function excerpts(chunks: Chunk[]): string {
   return chunks.map((c) => block(c).slice(0, MAX_EXCERPT_CHARS)).join("\n\n---\n\n");
 }
 
-/** True if an answer is the "not covered" reply, even wrapped in quotes or bold. */
+/** True if an answer is the "not covered" reply, even in quotes, bold, a heading or with a curly apostrophe. */
 export function isNotCovered(answer: string): boolean {
-  return answer.replace(/^[\s"'“”‘’*_>]+/, "").startsWith(NOT_COVERED);
+  return answer.replace(/[‘’]/g, "'").replace(/^[\s"'“”*_>#]+/, "").startsWith(NOT_COVERED);
 }
 
 export function answerUser(question: string, chunks: Chunk[]): string {

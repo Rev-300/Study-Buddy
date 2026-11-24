@@ -5,6 +5,9 @@ import type { Source } from "../types";
 
 type Props = { courseId: string; sources: Source[]; answer: string };
 
+// The popover is up to ~320px tall; with less room than this above the chip, it opens below.
+const POPOVER_ROOM = 340;
+
 export default function CitationChips({ courseId, sources, answer }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [below, setBelow] = useState(false);
@@ -20,7 +23,9 @@ export default function CitationChips({ courseId, sources, answer }: Props) {
           <button
             onClick={(e) => {
               // Near the top of the chat there is no room above the chip: open the excerpt below it.
-              setBelow(e.currentTarget.getBoundingClientRect().top < 340);
+              const chip = e.currentTarget.getBoundingClientRect();
+              const area = e.currentTarget.closest(".overflow-y-auto")?.getBoundingClientRect();
+              setBelow(chip.top - (area?.top ?? 0) < POPOVER_ROOM);
               setOpen(open === tag ? null : tag);
             }}
             aria-expanded={open === tag}

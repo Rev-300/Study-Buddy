@@ -36,9 +36,15 @@ export async function readChat(courseId: string, chatId: string): Promise<Chat> 
   return chat;
 }
 
-/** Locked read-change-save of one chat file. */
+/**
+ * Locked read-change-save of one chat file. Runs under the course lock too, with a course
+ * re-check, so a course deleted meanwhile can't get its chat file written back.
+ */
 export function changeChat<R>(courseId: string, chatId: string, change: (chat: Chat) => R): Promise<R> {
-  return updateJson(chatFile(courseId, chatId), () => readChat(courseId, chatId), change);
+  return withLock(courseLockKey(courseId), async () => {
+    await requireCourse(courseId);
+    return updateJson(chatFile(courseId, chatId), () => readChat(courseId, chatId), change);
+  });
 }
 
 const toMeta = ({ messages: _m, ...meta }: Chat): ChatMeta => meta;
