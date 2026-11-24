@@ -21,6 +21,7 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - [x] Pushed
 
 - Notes: verified Nov 23 in the browser (create Math + History, rename Math to Calculus, delete History, restart). API: empty/too-long names give 400, non-UUID ids give 404, delete removes the course folder.
+- Review (Nov 24, break-it subagent, 3 rounds, covers Slices 0+1): `npm test` = 232 tests, 228 pass, 0 fail, 4 todo. Bugs found and fixed: lost updates on concurrent course changes, model connection left open after stream errors, raw parse errors shown to users, think-tag leaks, BOM/damaged courses.json, already-aborted signal, delete order, router crash on bad %-escapes. Open todos (known limits, accepted): reasoning streamed before a stray `</think>` (2 tests), long reasoning before a stray `</think>`, literal `<think>` in a real answer hides the rest. Model switched to qwen3.5-9b; start hold removed (DECISIONS #53, #54).
 
 ### Slice 2 — Upload notes to a course  [ ]
 - [ ] Upload PDF, TXT, MD, DOCX, PPTX to the open course

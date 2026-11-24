@@ -48,3 +48,14 @@ Every decision goes here. Never re-ask something already answered.
 | 41 | 0 | Local tooling | `.claude/` (launch config) is gitignored | agent |
 | 42 | 1 | Confirm UI | Reusable `ConfirmDialog` modal (Esc/backdrop cancels) instead of `window.confirm` | agent |
 | 43 | — | Commit attribution | No "Co-Authored-By" or AI mention in commits, pushes or PRs | Eyad |
+| 44 | 2 | Notes location | Tabs at the top of a course: Chats / Notes / Quiz | Eyad ("start slice 2" = my picks) |
+| 45 | 2 | Upload method | Button + drag-and-drop | Eyad (picks) |
+| 46 | 2 | Max file size | 25 MB | Eyad (picks) |
+| 47 | 2 | Test files | Agent makes small test files; Eyad's real AI Lab files go in `server/data/sample/` when he adds them | Eyad (picks) |
+| 48 | 3 | Chat titles | Auto from the first question | Eyad (picks) |
+| 49 | 3 | Citation look | Inline tags in the text + clickable chips under the answer | Eyad (picks) |
+| 50 | 3 | Clicking a citation | Pops up the exact excerpt | Eyad (picks) |
+| 51 | 3 | Chat list | Left sidebar, under the open course | Eyad (picks) |
+| 52 | — | Review rule | Every slice: a fresh subagent reviews it and writes break-it tests (`node:test`, `npm test`); all must pass before the slice passes; suite kept as regression tests. Rule lives in AGENTS.md; CLAUDE.md points to it | Eyad |
+| 53 | — | Runtime model | `qwen/qwen3.5-9b` (Q4_K_M, 6.5 GB) replaces the 27B. Measured Nov 24: ~9 tok/s, first token 0.4 s, 0 reasoning tokens with thinking off; cites correctly, refuses off-topic, quiz JSON valid 3/3 (~15 s per question) | Eyad (downloaded) + agent (tested) |
+| 54 | 0 | Think filter start hold | Removed. Replies stream from the first word. Thinking is blocked upstream (thinking off, reasoning_content ignored); the filter still strips `<think>` blocks and stray `</think>` tags, but reasoning streamed before a stray `</think>` can show (known limit, todo test) | Eyad |
