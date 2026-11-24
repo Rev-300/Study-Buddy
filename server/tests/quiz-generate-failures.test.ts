@@ -46,14 +46,35 @@ describe("model failures while writing", () => {
     assert.equal(quizCalls().length, 2);
   });
 
-  test("model dies on batch 2 → failed, and the questions from batch 1 still hide their answers", async () => {
+  // Changed with the reviewer's agreement (review round 2): batches written before a model failure are kept.
+  test("model dies on batch 2 → batch 1 kept (ready + note), answers still hidden before submit", async () => {
     ctx.model.use((c, n) => (n === 1 ? goodQuiz(c) : { status: 503 }));
     const { quiz } = await makeQuiz(ctx, { mc: 10 });
+    assert.equal(quiz.status, "ready");
+    assert.equal(quiz.questions.length, 5);
+    assert.match(quiz.note, /Only 5 of 10 .*model stopped responding/);
+    for (const q of quiz.questions) for (const k of ["answerIndex", "answer", "explanation"]) assert.ok(!q[k], `${k} leaked`);
+    assert.equal((await api(ctx.app, "PUT", `${qurl(ctx, quiz.id)}/responses`, { questionId: quiz.questions[0].id, choiceIndex: 0 })).status, 200);
+    const s = await api(ctx.app, "POST", `${qurl(ctx, quiz.id)}/submit`);
+    assert.equal(s.status, 200);
+    assert.equal(s.data.score.total, 5);
+  });
+
+  test("model hangs on batch 3 of 4 → batches 1–2 kept; a later quiz still runs", async () => {
+    ctx.model.use((c, n) => (n <= 2 ? goodQuiz(c) : { hang: true }));
+    const { quiz } = await makeQuiz(ctx, { mc: 20 });
+    assert.equal(quiz.status, "ready");
+    assert.equal(quiz.questions.length, 10);
+    assert.equal(quizCalls().length, 3, "no batch 4 after the model stopped");
+    ctx.model.reset();
+    assert.equal((await makeQuiz(ctx, { mc: 2 })).quiz.status, "ready");
+  });
+
+  test("batch 1 all invalid, then the model dies on batch 2 → failed (nothing to keep)", async () => {
+    ctx.model.use((_c, n) => (n <= 2 ? "nope" : { status: 500 }));
+    const { quiz } = await makeQuiz(ctx, { mc: 10 });
     assert.equal(quiz.status, "failed");
-    for (const q of quiz.questions) assert.equal(q.answerIndex, undefined);
-    const r = await api(ctx.app, "PUT", `${qurl(ctx, quiz.id)}/responses`, { questionId: quiz.questions[0]?.id ?? crypto.randomUUID(), choiceIndex: 0 });
-    assert.equal(r.status, 409);
-    assert.equal((await api(ctx.app, "POST", `${qurl(ctx, quiz.id)}/submit`)).status, 409);
+    assert.match(quiz.error, /Bionic/);
   });
 });
 
