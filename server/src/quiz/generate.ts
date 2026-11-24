@@ -1,0 +1,113 @@
+// Writes a quiz in the background, 5 questions per model call (DECISIONS #72), saving progress as it goes.
+import { HttpError } from "../errors.js";
+import { chat } from "../llm.js";
+import { fitExcerpts, quizSystem, quizUser, RETRY_JSON } from "../prompts.js";
+import { listNotes } from "../routes/notes.js";
+import { withLock } from "../storage.js";
+import type { Chunk, QuizQuestion } from "../types.js";
+import { extractJson, validateQuestions } from "./parse.js";
+import { changeQuiz } from "./store.js";
+
+export const BATCH = 5;
+const CHUNKS_PER_QUESTION = 2;
+const MAX_BATCH_CHARS = 8000;
+
+/** Quizzes being written right now (a "generating" quiz not in here was interrupted by a restart). */
+export const activeJobs = new Set<string>();
+
+type Batch = { mc: number; short: number; chunks: Chunk[] };
+
+/** Splits the wanted questions into batches of 5 and gives each batch evenly spread excerpts. */
+export function planBatches(all: Chunk[], mc: number, short: number): Batch[] {
+  const total = mc + short;
+  const count = Math.ceil(total / BATCH);
+  // Evenly spaced picks over the selected notes, so later pages are quizzed too (not just the first).
+  const want = Math.min(all.length, total * CHUNKS_PER_QUESTION);
+  const picks = Array.from({ length: want }, (_, i) => all[Math.floor((i * all.length) / want)]);
+  // Spread the two types evenly over the quiz (e.g. 6 mc + 4 short → mc,short,mc,mc,short…), then cut into 5s.
+  const types = Array.from({ length: total }, (_, i) => (Math.floor(((i + 1) * mc) / total) > Math.floor((i * mc) / total) ? "mc" : "short"));
+  const batches: Batch[] = [];
+  for (let b = 0; b < count; b++) {
+    const slice = types.slice(b * BATCH, (b + 1) * BATCH);
+    // Interleave: batch b takes every count-th pick, so each batch spans all the notes.
+    const own = picks.filter((_, i) => i % count === b);
+    batches.push({
+      mc: slice.filter((t) => t === "mc").length,
+      short: slice.filter((t) => t === "short").length,
+      chunks: fitExcerpts(own.length ? own : picks, MAX_BATCH_CHARS),
+    });
+  }
+  return batches;
+}
+
+/** One batch: ask, validate, retry once if fewer than half are usable. */
+async function writeBatch(batch: Batch): Promise<QuizQuestion[]> {
+  const messages = [
+    { role: "system" as const, content: quizSystem },
+    { role: "user" as const, content: quizUser(batch.mc, batch.short, batch.chunks) },
+  ];
+  const need = batch.mc + batch.short;
+  let best: QuizQuestion[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let reply = "";
+    try {
+      reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4 });
+      const valid = validateQuestions(extractJson(reply), batch.chunks);
+      if (valid.length > best.length) best = valid;
+    } catch (err) {
+      if ((err as Error).message.startsWith("Model")) throw err; // model down/timeout: no point retrying
+    }
+    if (best.length >= Math.ceil(need / 2)) break;
+  }
+  const mc = best.filter((q) => q.type === "mc").slice(0, batch.mc);
+  const short = best.filter((q) => q.type === "short").slice(0, batch.short);
+  return [...mc, ...short];
+}
+
+export async function generateQuiz(courseId: string, quizId: string): Promise<void> {
+  activeJobs.add(quizId);
+  try {
+    // One quiz at a time: the local model can only do one thing quickly.
+    await withLock("model:quiz", async () => {
+      const quiz = await changeQuiz(courseId, quizId, (q) => q);
+      const selected = new Set(quiz.settings.noteIds);
+      const notes = (await listNotes(courseId)).filter((n) => selected.has(n.id)).reverse(); // oldest first
+      const chunks = notes.flatMap((n) => n.chunks);
+      if (!chunks.length) throw new HttpError(400, "The chosen notes are no longer in this course.");
+
+      const batches = planBatches(chunks, quiz.settings.mc, quiz.settings.short);
+      const seen = new Set<string>();
+      for (const batch of batches) {
+        const fresh = (await writeBatch(batch)).filter((q) => !seen.has(q.question.toLowerCase()));
+        fresh.forEach((q) => seen.add(q.question.toLowerCase()));
+        await changeQuiz(courseId, quizId, (q) => {
+          q.questions.push(...fresh);
+          q.progress.done = Math.min(q.progress.total, q.progress.done + batch.mc + batch.short);
+        });
+      }
+      await changeQuiz(courseId, quizId, (q) => {
+        const wanted = q.settings.mc + q.settings.short;
+        if (!q.questions.length) {
+          q.status = "failed";
+          q.error = "The model couldn't write usable questions from these notes. Try again, or pick other notes.";
+          return;
+        }
+        q.status = "ready";
+        if (q.questions.length < wanted) q.note = `Only ${q.questions.length} of ${wanted} questions could be written.`;
+      });
+    });
+  } catch (err) {
+    const gone = err instanceof HttpError && err.status === 404; // quiz or course deleted meanwhile
+    if (!gone) {
+      const msg = (err as Error).message.startsWith("Model")
+        ? "Couldn't reach the model to write this quiz. Check that Bionic is running, then try again."
+        : (err as Error).message;
+      await changeQuiz(courseId, quizId, (q) => {
+        q.status = "failed";
+        q.error = msg;
+      }).catch(() => {});
+    }
+  } finally {
+    activeJobs.delete(quizId);
+  }
+}
