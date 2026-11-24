@@ -72,10 +72,21 @@ Slices are listed in PROGRESS.md. Do them in order, and never start the next sli
    Eyad can answer like `1A, 2B, 3 your pick`. Then STOP and wait for his answers.
 4. **Record**: write the answers into DECISIONS.md.
 5. **Build** in small steps. Keep each file under about 200 lines. Commit after each logical change.
-6. **Verify**: run the app and check every acceptance check for the slice. Paste the actual command output. If something fails, fix it and verify again. Never say something works without running it.
-7. **Update** PROGRESS.md: tick the checks and note anything left over.
-8. **Push** to GitHub.
-9. **Report** to Eyad in 5 lines max: what works, how to try it, what's next. Then go back to step 1 for the next slice.
+6. **Review (break-it tests)**: a subagent reviews the slice and tries to break it. See "Review rule" below. The slice cannot pass until the review passes.
+7. **Verify**: run the app and check every acceptance check for the slice. Paste the actual command output. If something fails, fix it and verify again. Never say something works without running it.
+8. **Update** PROGRESS.md: tick the checks, add the review result (tests written, bugs found and fixed) and note anything left over.
+9. **Push** to GitHub.
+10. **Report** to Eyad in 5 lines max: what works, how to try it, what the review caught, what's next. Then go back to step 1 for the next slice.
+
+### Review rule (break-it tests)
+Every slice gets an independent review before it can pass. The developer does not review its own work.
+- **Who**: a fresh subagent. Give it the slice plan (`plan/slice-N.md`), the relevant `plan/` files and the list of changed files. Do NOT give it your own opinion of the code or tell it what you think works; it forms its own view.
+- **Its job**: read the code and write automated tests that try to break it: bad and missing input, empty and huge values, wrong types, invalid or `../` IDs, unknown routes, missing or corrupt files, broken uploads, two requests at once, the model being down, slow, or returning garbage. Also test the slice's acceptance checks as tests.
+- **Where tests live**: `server/tests/*.test.ts`, run with Node's built-in test runner (`node:test`, no new library) via `npm test` from the root. Tests must not call the real model: use a fake OpenAI-compatible server started inside the test. Tests use a temporary data folder, never `server/data`.
+- **Passing**: every test must pass. A failing test means a bug: fix the code, not the test. Only change a test if the reviewer agrees it was wrong, and log why in DECISIONS.md. After fixes, the reviewer re-runs the full suite until it is green.
+- **Regression**: tests are kept. The whole suite (all slices so far) must pass before every push.
+- **UI**: the client has no test library (adding one needs Eyad's approval), so the reviewer also checks the slice's screens in the browser and reports anything broken.
+- **Report**: the reviewer returns: tests written, bugs found, which were fixed, and anything left open. This goes in PROGRESS.md.
 
 The project is done when every core slice in PROGRESS.md is ticked and the full demo flow runs start to finish. Extras only start after that.
 
@@ -96,7 +107,7 @@ The project is done when every core slice in PROGRESS.md is ticked and the full 
 - Repo: `github.com/Rev-300/study-buddy`, remote `origin`, branch `main`.
 - **Make a commit per logical change**: one commit per coherent change (a new endpoint, a component, a parser, a bug fix). Don't bundle unrelated changes, and don't commit half-finished work that breaks the app.
 - Message format: `<area>: <what changed>`, e.g. `parsers: add pptx slide extraction`, `chat: stream answers over SSE`.
-- Push after each slice passes verification: `git push origin main`.
+- Push after each slice passes review and verification, and `npm test` is green: `git push origin main`.
 - Before every commit, run `git status` and make sure no `.env`, `node_modules` or user data in `/server/data` is staged.
 - If a push fails (auth, conflict), stop and show Eyad the exact error. Never force-push.
 
