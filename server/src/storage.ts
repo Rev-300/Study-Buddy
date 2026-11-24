@@ -44,7 +44,8 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 // two requests at once can't overwrite each other's changes.
 const queues = new Map<string, Promise<unknown>>();
 
-function withFileLock<R>(file: string, task: () => Promise<R>): Promise<R> {
+/** Runs tasks with the same key one at a time (key = a file path, or e.g. "course:<id>"). */
+export function withLock<R>(file: string, task: () => Promise<R>): Promise<R> {
   const prev = queues.get(file) ?? Promise.resolve();
   const next = prev.catch(() => {}).then(task);
   queues.set(file, next);
@@ -66,7 +67,7 @@ async function atomicWrite(file: string, data: unknown): Promise<void> {
 }
 
 export function writeJson(file: string, data: unknown): Promise<void> {
-  return withFileLock(file, () => atomicWrite(file, data));
+  return withLock(file, () => atomicWrite(file, data));
 }
 
 /**
@@ -78,7 +79,7 @@ export function updateJson<T, R>(
   read: () => Promise<T>,
   change: (data: T) => R | Promise<R>,
 ): Promise<R> {
-  return withFileLock(file, async () => {
+  return withLock(file, async () => {
     const data = await read();
     const result = await change(data);
     await atomicWrite(file, data);
@@ -105,3 +106,6 @@ export async function removeDir(dir: string): Promise<void> {
   }
   await fs.rm(dir, { recursive: true, force: true });
 }
+
+/** Lock key for changes to one course's folder (note uploads/deletes, course delete). */
+export const courseLockKey = (courseId: string) => `course:${courseId}`;

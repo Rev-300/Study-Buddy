@@ -3,16 +3,21 @@ import mammoth from "mammoth";
 import { HttpError } from "../errors.js";
 import type { ParsedBlock } from "../types.js";
 import { decodeEntities, tidy } from "./decode.js";
+import { openSafeZip } from "./zip-guard.js";
 
 // Documents with no headings are cut into parts of this many paragraphs.
 const PARAS_PER_PART = 15;
 
 export async function parseDocx(buffer: Buffer): Promise<ParsedBlock[]> {
+  const unreadable = "This Word file couldn't be read. It may be damaged, or an old .doc file (save it as .docx).";
+  await openSafeZip(buffer, unreadable); // size check before mammoth unpacks it
   let html: string;
   try {
-    html = (await mammoth.convertToHtml({ buffer })).value;
+    // Images are skipped (never unpacked): only text is used.
+    const skipImages = mammoth.images.imgElement(async () => ({ src: "" }));
+    html = (await mammoth.convertToHtml({ buffer }, { convertImage: skipImages })).value;
   } catch {
-    throw new HttpError(400, "This Word file couldn't be read. It may be damaged, or an old .doc file (save it as .docx).");
+    throw new HttpError(400, unreadable);
   }
   const parts = html.split(/(<h[1-3][^>]*>[\s\S]*?<\/h[1-3]>)/i);
   const hasHeadings = parts.length > 1;

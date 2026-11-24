@@ -39,7 +39,8 @@ export function splitText(raw: string): string[] {
 /** Breaks text into sentence/paragraph pieces, each no longer than CHUNK_SIZE - OVERLAP. */
 function pieces(text: string): string[] {
   const max = CHUNK_SIZE - OVERLAP;
-  const parts = text.match(/[^.!?\n]+(?:[.!?]+["')\]]*|\n+|$)\s*/g) ?? [text];
+  // "*" (not "+") so text that starts with punctuation (".NET", "...and", a lone "?") is kept.
+  const parts = (text.match(/[^.!?\n]*(?:[.!?]+["')\]]*|\n+|$)\s*/g) ?? [text]).filter(Boolean);
   const result: string[] = [];
   for (const part of parts) {
     if (part.length <= max) {

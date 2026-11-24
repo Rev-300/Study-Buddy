@@ -1,18 +1,14 @@
 // PPTX: one block per slide, numbered in the order the deck shows them.
-import JSZip from "jszip";
+import type JSZip from "jszip";
 import { HttpError } from "../errors.js";
 import type { ParsedBlock } from "../types.js";
 import { decodeEntities, tidy } from "./decode.js";
+import { openSafeZip } from "./zip-guard.js";
 
 const SLIDE_FILE = /^ppt\/slides\/slide(\d+)\.xml$/;
 
 export async function parsePptx(buffer: Buffer): Promise<ParsedBlock[]> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(buffer);
-  } catch {
-    throw new HttpError(400, "This PowerPoint file couldn't be read. It may be damaged, or an old .ppt file (save it as .pptx).");
-  }
+  const zip = await openSafeZip(buffer, "This PowerPoint file couldn't be read. It may be damaged, or an old .ppt file (save it as .pptx).");
   const files = await slideOrder(zip);
   if (!files.length) throw new HttpError(400, "This file has no slides. Is it really a PowerPoint (.pptx) file?");
 

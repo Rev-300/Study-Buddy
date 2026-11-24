@@ -1,7 +1,7 @@
 // Courses CRUD. List lives in data/courses.json; each course's files in data/courses/<id>/.
 import { Router } from "express";
 import { HttpError } from "../errors.js";
-import { courseDir, dataPath, isId, newId, readJson, removeDir, updateJson } from "../storage.js";
+import { courseDir, courseLockKey, dataPath, isId, newId, readJson, removeDir, updateJson, withLock } from "../storage.js";
 import type { Course } from "../types.js";
 
 export const coursesRouter = Router();
@@ -27,8 +27,11 @@ export async function listCourses(): Promise<Course[]> {
 const changeCourses = <R>(change: (courses: Course[]) => R | Promise<R>) =>
   updateJson(COURSES_FILE, listCourses, change);
 
+/** Courses being (or already) deleted. IDs are never reused, so entries can stay. */
+const deleted = new Set<string>();
+
 export async function getCourse(id: string): Promise<Course | undefined> {
-  if (!isId(id)) return undefined;
+  if (!isId(id) || deleted.has(id)) return undefined;
   return (await listCourses()).find((c) => c.id === id);
 }
 
@@ -71,7 +74,17 @@ coursesRouter.delete("/courses/:id", async (req, res) => {
   await changeCourses(async (courses) => {
     const index = findIndex(courses, req.params.id);
     // Remove the folder first: if that fails, the course stays listed instead of leaving an orphan folder.
-    await removeDir(courseDir(courses[index].id));
+    // Same lock as note uploads, so an upload can't recreate the folder while it is being deleted.
+    const id = courses[index].id;
+    await withLock(courseLockKey(id), async () => {
+      deleted.add(id); // uploads waiting on this lock will see the course is gone
+      try {
+        await removeDir(courseDir(id));
+      } catch (err) {
+        deleted.delete(id);
+        throw err;
+      }
+    });
     courses.splice(index, 1);
   });
   res.json({ ok: true });
