@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { HttpError } from "../errors.js";
 import { forgetUnder } from "../note-cache.js";
+import { dropIndex } from "../search.js";
 import { courseDir, courseLockKey, dataPath, isId, newId, readJson, removeDir, updateJson, withLock } from "../storage.js";
 import type { Course } from "../types.js";
 
@@ -82,6 +83,7 @@ coursesRouter.delete("/courses/:id", async (req, res) => {
       try {
         await removeDir(courseDir(id));
         forgetUnder(courseDir(id));
+        dropIndex(id);
       } catch (err) {
         deleted.delete(id);
         throw err;
