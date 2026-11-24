@@ -42,22 +42,46 @@ export type Chat = {
 
 export type ChatMeta = Omit<Chat, "messages">;
 
+// ---- Quizzes (Slice 4, DECISIONS #67–75)
+export type QuestionType = "mc" | "short";
+
 export type QuizQuestion = {
   id: string;
+  type: QuestionType;
   question: string;
-  choices: string[];
-  answerIndex: number;
+  choices?: string[]; // mc: 4 options, shuffled
+  answerIndex?: number; // mc: correct option (never sent before submit)
+  answer?: string; // short: the answer from the notes (never sent before submit)
   explanation: string;
   source: Source;
 };
 
+export type QuizResponse = { questionId: string; choiceIndex?: number; text?: string };
+
+export type Verdict = "correct" | "partial" | "wrong";
+export type QuizGrade = { questionId: string; verdict: Verdict; points: number; feedback?: string };
+
+export type QuizStatus = "generating" | "ready" | "submitted" | "failed";
+
 export type Quiz = {
   id: string;
   courseId: string;
+  name: string;
   createdAt: string;
+  updatedAt: string;
+  status: QuizStatus;
+  settings: { mc: number; short: number; noteIds: string[] };
+  progress: { done: number; total: number };
   questions: QuizQuestion[];
-  responses: { questionId: string; choiceIndex: number; correct: boolean }[];
-  score?: number;
+  responses: QuizResponse[];
+  grades?: QuizGrade[];
+  score?: { points: number; total: number; percent: number };
+  note?: string; // e.g. "Only 8 of 10 questions could be written."
+  error?: string; // status "failed"
+};
+
+export type QuizMeta = Pick<Quiz, "id" | "courseId" | "name" | "createdAt" | "updatedAt" | "status" | "progress" | "score"> & {
+  questionCount: number;
 };
 
 /** What every parser returns: text plus where it came from (page, slide, section…). */
