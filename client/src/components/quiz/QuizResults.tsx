@@ -3,6 +3,7 @@ import { useState } from "react";
 import { citeTag, retakeQuiz } from "../../api";
 import type { Quiz, Verdict } from "../../types";
 import CitationChips from "../CitationChips";
+import ConfirmDialog from "../ConfirmDialog";
 
 const BADGE: Record<Verdict, { label: string; cls: string }> = {
   correct: { label: "Correct", cls: "bg-emerald-900/60 text-emerald-300" },
@@ -12,12 +13,13 @@ const BADGE: Record<Verdict, { label: string; cls: string }> = {
 
 export default function QuizResults({ courseId, quiz, onRetake }: { courseId: string; quiz: Quiz; onRetake: (q: Quiz) => void }) {
   const [error, setError] = useState("");
+  const [askRetake, setAskRetake] = useState(false);
   const score = quiz.score!;
   const grade = new Map(quiz.grades?.map((g) => [g.questionId, g]));
   const response = new Map(quiz.responses.map((r) => [r.questionId, r]));
 
   async function retake() {
-    if (!confirm("Retake this quiz? Your current answers and score will be cleared.")) return;
+    setAskRetake(false);
     try {
       onRetake(await retakeQuiz(courseId, quiz.id));
     } catch (err) {
@@ -32,8 +34,17 @@ export default function QuizResults({ courseId, quiz, onRetake }: { courseId: st
         <p className="mt-1 text-4xl font-semibold">
           {score.points}/{score.total} <span className="text-2xl text-accent">· {score.percent}%</span>
         </p>
-        <button onClick={retake} className="mt-4 rounded-lg bg-raised px-4 py-2 text-sm hover:bg-line">Retake quiz</button>
+        <button onClick={() => setAskRetake(true)} className="mt-4 rounded-lg bg-raised px-4 py-2 text-sm hover:bg-line">Retake quiz</button>
         {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+        {askRetake && (
+          <ConfirmDialog
+            title="Retake quiz?"
+            message="Your current answers and score will be cleared."
+            confirmLabel="Retake"
+            onConfirm={retake}
+            onCancel={() => setAskRetake(false)}
+          />
+        )}
       </div>
 
       <ol className="space-y-4">

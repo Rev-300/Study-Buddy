@@ -70,7 +70,7 @@ export default function QuizSetup({ courseId, onCreated, onCancel }: Props) {
           ))}
         </div>
       </fieldset>
-      {total > 10 && <p className="text-sm text-neutral-400">Writing {total} questions takes a few minutes on the local model.</p>}
+      {total > 10 && total <= MAX_QUESTIONS && <p className="text-sm text-neutral-400">Writing {total} questions takes a few minutes on the local model.</p>}
       {(error || problem) && <p className="text-sm text-red-400">{error || problem}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm hover:bg-raised">Cancel</button>

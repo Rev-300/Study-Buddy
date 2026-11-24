@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { saveResponse, submitQuiz } from "../../api";
 import type { Quiz, QuizResponse } from "../../types";
+import ConfirmDialog from "../ConfirmDialog";
 
 type Props = { courseId: string; quiz: Quiz; onSubmitted: (q: Quiz) => void };
 
@@ -12,6 +13,7 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
   const [saveError, setSaveError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [askSubmit, setAskSubmit] = useState(false);
   const pending = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const q = quiz.questions[index];
@@ -56,8 +58,9 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
     setIndex(i);
   }
 
-  async function submit() {
-    if (unanswered && !confirm(`${unanswered} question${unanswered === 1 ? " is" : "s are"} unanswered. Submit anyway?`)) return;
+  async function submit(confirmed = false) {
+    if (unanswered && !confirmed) return setAskSubmit(true);
+    setAskSubmit(false);
     setSubmitting(true);
     setSubmitError("");
     try {
@@ -122,6 +125,15 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
         )}
       </div>
 
+      {askSubmit && (
+        <ConfirmDialog
+          title="Submit quiz?"
+          message={`${unanswered} question${unanswered === 1 ? " is" : "s are"} unanswered and will count as wrong. Submit anyway?`}
+          confirmLabel="Submit"
+          onConfirm={() => submit(true)}
+          onCancel={() => setAskSubmit(false)}
+        />
+      )}
       {saveError && <p className="text-sm text-red-400">{saveError}</p>}
       {submitError && <p className="text-sm text-red-400">{submitError}</p>}
       <div className="flex items-center justify-between">
@@ -129,7 +141,7 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
         {index < quiz.questions.length - 1 ? (
           <button onClick={() => go(index + 1)} className="rounded-lg bg-raised px-4 py-2 text-sm hover:bg-line">Next →</button>
         ) : (
-          <button onClick={submit} className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-black hover:bg-accent-hover">Submit quiz</button>
+          <button onClick={() => submit()} className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-black hover:bg-accent-hover">Submit quiz</button>
         )}
       </div>
     </div>

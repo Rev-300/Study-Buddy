@@ -3,12 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { deleteQuiz, getQuiz } from "../../api";
 import { Link, navigate } from "../../router";
 import type { Quiz } from "../../types";
+import ConfirmDialog from "../ConfirmDialog";
 import QuizResults from "./QuizResults";
 import QuizTake from "./QuizTake";
 
 export default function QuizPage({ courseId, quizId }: { courseId: string; quizId: string }) {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const load = useCallback(() => {
     getQuiz(courseId, quizId).then(setQuiz).catch((e) => setError((e as Error).message));
@@ -39,12 +41,27 @@ export default function QuizPage({ courseId, quizId }: { courseId: string; quizI
         <div className="rounded-xl border border-red-900 bg-red-950/40 p-5 text-sm text-red-300">
           <p>{quiz.error}</p>
           <button
-            onClick={() => deleteQuiz(courseId, quiz.id).then(() => navigate(`/course/${courseId}/quiz`))}
+            onClick={() => setConfirmDelete(true)}
             className="mt-3 rounded-lg bg-red-600 px-3 py-1.5 text-white hover:bg-red-500"
           >
             Delete this quiz
           </button>
         </div>
+      )}
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete quiz?"
+          message={`Delete '${quiz.name}'? This can't be undone.`}
+          onConfirm={() =>
+            deleteQuiz(courseId, quiz.id)
+              .then(() => navigate(`/course/${courseId}/quiz`))
+              .catch((e) => {
+                setConfirmDelete(false);
+                setError((e as Error).message);
+              })
+          }
+          onCancel={() => setConfirmDelete(false)}
+        />
       )}
       {quiz.status === "ready" && <QuizTake courseId={courseId} quiz={quiz} onSubmitted={setQuiz} />}
       {quiz.status === "submitted" && <QuizResults courseId={courseId} quiz={quiz} onRetake={setQuiz} />}

@@ -25,6 +25,12 @@ export default function QuizList({ courseId }: { courseId: string }) {
     listQuizzes(courseId).then(setQuizzes).catch((e) => setError((e as Error).message));
   }, [courseId]);
   useEffect(load, [load]);
+  const writing = quizzes?.some((q) => q.status === "generating");
+  useEffect(() => {
+    if (!writing) return;
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [writing, load]);
 
   async function saveName(q: QuizMeta) {
     const name = draft.trim();
