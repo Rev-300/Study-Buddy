@@ -5,7 +5,7 @@ export type StreamEvent =
   | { type: "sources"; sources: unknown[] }
   | { type: "token"; text: string }
   | { type: "done"; messageId: string }
-  | { type: "error"; error: string };
+  | { type: "error"; error: string; messageId?: string };
 
 async function errorFrom(res: Response): Promise<Error> {
   try {

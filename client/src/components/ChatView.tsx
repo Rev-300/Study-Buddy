@@ -86,7 +86,10 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
           if (ev.type === "sources") patchMessage(tempId, (m) => ({ ...m, sources: ev.sources as Source[] }));
           if (ev.type === "token") patchMessage(tempId, (m) => ({ ...m, content: m.content + ev.text }));
           if (ev.type === "done" && ev.messageId) patchMessage(tempId, (m) => ({ ...m, id: ev.messageId }));
-          if (ev.type === "error") setErrors((e) => ({ ...e, [tempId]: ev.error }));
+          if (ev.type === "error") {
+            if (ev.messageId) patchMessage(tempId, (m) => ({ ...m, id: ev.messageId! }));
+            setErrors((e) => ({ ...e, [tempId]: ev.error }));
+          }
         },
         ctrl.signal,
       );
@@ -102,37 +105,55 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
   async function explain(msg: Message) {
     if (!chat || explaining[msg.id]) return;
     const prev = msg.simpler;
+    let targetId = msg.id;
+    let full = "";
     let received = false;
     setExplainErrors((e) => ({ ...e, [msg.id]: "" }));
     setExplaining((e) => ({ ...e, [msg.id]: true }));
-    patchMessage(msg.id, (m) => ({ ...m, simpler: "" }));
     const ctrl = new AbortController();
     explainCtrls.current[msg.id] = ctrl;
-    const body = msg.id.startsWith("pending-")
+
+    if (targetId.startsWith("pending-")) {
+      try {
+        const fresh = await getChat(courseId, chat.id);
+        const match = [...fresh.messages].reverse().find((m) => m.role === "assistant" && m.content === msg.content);
+        if (match) {
+          targetId = match.id;
+          patchMessage(msg.id, (m) => ({ ...m, id: match.id }));
+          explainCtrls.current[targetId] = ctrl;
+          delete explainCtrls.current[msg.id];
+          setExplaining((e) => ({ ...e, [msg.id]: false, [targetId]: true }));
+        }
+      } catch {
+        /* fall back to standalone text/sources below */
+      }
+    }
+
+    const body = targetId.startsWith("pending-")
       ? { text: msg.content, sources: msg.sources }
-      : { chatId: chat.id, messageId: msg.id };
+      : { chatId: chat.id, messageId: targetId };
     try {
       await streamPost(
         `/courses/${courseId}/explain`,
         body,
         (ev) => {
           if (ev.type === "token") {
-            received = true;
-            patchMessage(msg.id, (m) => ({ ...m, simpler: (m.simpler ?? "") + ev.text }));
+            full += ev.text;
+            if (full.trim()) {
+              received = true;
+              patchMessage(targetId, (m) => ({ ...m, simpler: full }));
+            }
           }
-          if (ev.type === "error") {
-            if (!received && prev) patchMessage(msg.id, (m) => ({ ...m, simpler: prev }));
-            setExplainErrors((e) => ({ ...e, [msg.id]: ev.error }));
-          }
+          if (ev.type === "error") setExplainErrors((e) => ({ ...e, [targetId]: ev.error }));
         },
         ctrl.signal,
       );
     } catch (err) {
-      if (!received && prev) patchMessage(msg.id, (m) => ({ ...m, simpler: prev }));
-      setExplainErrors((e) => ({ ...e, [msg.id]: (err as Error).message }));
+      setExplainErrors((e) => ({ ...e, [targetId]: (err as Error).message }));
     } finally {
-      delete explainCtrls.current[msg.id];
-      setExplaining((e) => ({ ...e, [msg.id]: false }));
+      if (!received) patchMessage(targetId, (m) => ({ ...m, simpler: prev }));
+      delete explainCtrls.current[targetId];
+      setExplaining((e) => ({ ...e, [targetId]: false }));
     }
   }
 

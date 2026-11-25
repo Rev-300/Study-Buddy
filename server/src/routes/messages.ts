@@ -69,6 +69,7 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
 
     // Save whatever arrived (also when the user pressed Stop), so the chat history matches the screen.
     const assistantId = newId();
+    let savedId: string | undefined;
     if (answer.trim()) {
       try {
         await changeChat(courseId, chatId, (chat) => {
@@ -77,6 +78,7 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
           chat.messages.push({ id: assistantId, role: "assistant", content: answer, sources: used, createdAt: new Date().toISOString() });
           chat.updatedAt = new Date().toISOString();
         });
+        savedId = assistantId;
       } catch (err) {
         // The chat was deleted while answering: nothing to save into.
         if (!(err instanceof HttpError && err.status === 404)) throw err;
@@ -84,7 +86,7 @@ messagesRouter.post("/courses/:id/chats/:chatId/messages", async (req, res) => {
     }
     if (!signal.aborted) {
       if (!failure && !answer.trim()) failure = new Error("The model sent an empty answer. Please try again.");
-      if (failure) sendEvent(res, { type: "error", error: failure.message });
+      if (failure) sendEvent(res, { type: "error", error: failure.message, ...(savedId ? { messageId: savedId } : {}) });
       else sendEvent(res, { type: "done", messageId: assistantId });
     }
     res.end();

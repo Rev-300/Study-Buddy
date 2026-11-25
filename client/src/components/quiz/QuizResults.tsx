@@ -31,7 +31,10 @@ export default function QuizResults({ courseId, quiz, onRetake, onSimpler }: Pro
       if (q.simpler) initial[q.id] = q.simpler;
     }
     setSimplerMap(initial);
-  }, [quiz.id, quiz.questions]);
+    setExplainErrors({});
+    // Only re-seed when switching to a different quiz; concurrent updates to quiz.questions shouldn't wipe in-flight streams.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiz.id]);
 
   useEffect(() => () => Object.values(ctrls.current).forEach((c) => c.abort()), []);
 
@@ -39,9 +42,9 @@ export default function QuizResults({ courseId, quiz, onRetake, onSimpler }: Pro
     if (explaining[questionId]) return;
     const prev = simplerMap[questionId] ?? "";
     let full = "";
+    let received = false;
     setExplainErrors((e) => ({ ...e, [questionId]: "" }));
     setExplaining((e) => ({ ...e, [questionId]: true }));
-    setSimplerMap((m) => ({ ...m, [questionId]: "" }));
     const ctrl = new AbortController();
     ctrls.current[questionId] = ctrl;
     try {
@@ -51,20 +54,20 @@ export default function QuizResults({ courseId, quiz, onRetake, onSimpler }: Pro
         (ev) => {
           if (ev.type === "token") {
             full += ev.text;
-            setSimplerMap((m) => ({ ...m, [questionId]: full }));
+            if (full.trim()) {
+              received = true;
+              setSimplerMap((m) => ({ ...m, [questionId]: full }));
+            }
           }
-          if (ev.type === "error") {
-            if (!full && prev) setSimplerMap((m) => ({ ...m, [questionId]: prev }));
-            setExplainErrors((e) => ({ ...e, [questionId]: ev.error }));
-          }
+          if (ev.type === "error") setExplainErrors((e) => ({ ...e, [questionId]: ev.error }));
         },
         ctrl.signal,
       );
       if (full.trim()) onSimpler?.(questionId, full);
     } catch (err) {
-      if (!full && prev) setSimplerMap((m) => ({ ...m, [questionId]: prev }));
       setExplainErrors((e) => ({ ...e, [questionId]: (err as Error).message }));
     } finally {
+      if (!received) setSimplerMap((m) => ({ ...m, [questionId]: prev }));
       delete ctrls.current[questionId];
       setExplaining((e) => ({ ...e, [questionId]: false }));
     }
@@ -73,6 +76,8 @@ export default function QuizResults({ courseId, quiz, onRetake, onSimpler }: Pro
   async function retake() {
     setAskRetake(false);
     Object.values(ctrls.current).forEach((c) => c.abort());
+    setSimplerMap({});
+    setExplainErrors({});
     try {
       onRetake(await retakeQuiz(courseId, quiz.id));
     } catch (err) {

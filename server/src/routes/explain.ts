@@ -157,7 +157,13 @@ explainRouter.post("/courses/:id/explain", async (req, res) => {
       failure = err as Error;
     }
 
-    if (answer.trim()) await saveSimpler(courseId, target, answer);
+    if (answer.trim()) {
+      try {
+        await saveSimpler(courseId, target, answer);
+      } catch (err) {
+        if (!failure) failure = err as Error;
+      }
+    }
 
     if (!signal.aborted) {
       if (!failure && !answer.trim()) failure = new Error("The model sent an empty explanation. Please try again.");
