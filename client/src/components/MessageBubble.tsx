@@ -3,14 +3,25 @@ import ReactMarkdown from "react-markdown";
 import { isNotCovered } from "../api";
 import type { Message } from "../types";
 import CitationChips from "./CitationChips";
+import SimplerBox from "./SimplerBox";
 
-type Props = { courseId: string; message: Message; streaming?: boolean; error?: string };
+type Props = {
+  courseId: string;
+  message: Message;
+  streaming?: boolean;
+  error?: string;
+  explaining?: boolean;
+  explainError?: string;
+  onExplain?: () => void;
+  onStopExplain?: () => void;
+};
 
-export default function MessageBubble({ courseId, message, streaming, error }: Props) {
+export default function MessageBubble({ courseId, message, streaming, error, explaining, explainError, onExplain, onStopExplain }: Props) {
   if (message.role === "user") {
     return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl bg-raised px-4 py-2.5">{message.content}</div>;
   }
   const notCovered = isNotCovered(message.content);
+  const canExplain = !streaming && !notCovered && Boolean(message.content.trim()) && Boolean(onExplain);
   return (
     <div className="flex gap-3">
       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-sm font-bold text-black" aria-hidden>
@@ -27,6 +38,15 @@ export default function MessageBubble({ courseId, message, streaming, error }: P
         )}
         {error && <p className="mt-2 rounded-lg border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
         {!streaming && !notCovered && <CitationChips courseId={courseId} sources={message.sources ?? []} answer={message.content} />}
+        {canExplain && (
+          <SimplerBox
+            simpler={message.simpler}
+            streaming={explaining}
+            error={explainError}
+            onExplain={onExplain!}
+            onStop={onStopExplain}
+          />
+        )}
       </div>
     </div>
   );

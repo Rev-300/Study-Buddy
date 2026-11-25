@@ -64,7 +64,16 @@ export default function QuizPage({ courseId, quizId }: { courseId: string; quizI
         />
       )}
       {quiz.status === "ready" && <QuizTake courseId={courseId} quiz={quiz} onSubmitted={setQuiz} />}
-      {quiz.status === "submitted" && <QuizResults courseId={courseId} quiz={quiz} onRetake={setQuiz} />}
+      {quiz.status === "submitted" && (
+        <QuizResults
+          courseId={courseId}
+          quiz={quiz}
+          onRetake={setQuiz}
+          onSimpler={(questionId, simpler) =>
+            setQuiz((q) => (q ? { ...q, questions: q.questions.map((x) => (x.id === questionId ? { ...x, simpler } : x)) } : q))
+          }
+        />
+      )}
     </div>
   );
 }

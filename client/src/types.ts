@@ -28,6 +28,7 @@ export type Message = {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
+  simpler?: string;
   createdAt: string;
 };
 
@@ -53,6 +54,7 @@ export type QuizQuestion = {
   answerIndex?: number; // mc: correct option (never sent before submit)
   answer?: string; // short: the answer from the notes (never sent before submit)
   explanation: string;
+  simpler?: string;
   source: Source;
 };
 

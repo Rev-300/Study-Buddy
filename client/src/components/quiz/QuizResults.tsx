@@ -1,9 +1,10 @@
 // After Submit: score, then every question with your answer, the right answer, feedback and citation (DECISIONS #75).
-import { useState } from "react";
-import { citeTag, retakeQuiz } from "../../api";
+import { useEffect, useRef, useState } from "react";
+import { citeTag, retakeQuiz, streamPost } from "../../api";
 import type { Quiz, Verdict } from "../../types";
 import CitationChips from "../CitationChips";
 import ConfirmDialog from "../ConfirmDialog";
+import SimplerBox from "../SimplerBox";
 
 const BADGE: Record<Verdict, { label: string; cls: string }> = {
   correct: { label: "Correct", cls: "bg-emerald-900/60 text-emerald-300" },
@@ -11,15 +12,67 @@ const BADGE: Record<Verdict, { label: string; cls: string }> = {
   wrong: { label: "Wrong", cls: "bg-red-900/60 text-red-300" },
 };
 
-export default function QuizResults({ courseId, quiz, onRetake }: { courseId: string; quiz: Quiz; onRetake: (q: Quiz) => void }) {
+type Props = { courseId: string; quiz: Quiz; onRetake: (q: Quiz) => void; onSimpler?: (questionId: string, simpler: string) => void };
+
+export default function QuizResults({ courseId, quiz, onRetake, onSimpler }: Props) {
   const [error, setError] = useState("");
   const [askRetake, setAskRetake] = useState(false);
+  const [simplerMap, setSimplerMap] = useState<Record<string, string>>({});
+  const [explaining, setExplaining] = useState<Record<string, boolean>>({});
+  const [explainErrors, setExplainErrors] = useState<Record<string, string>>({});
+  const ctrls = useRef<Record<string, AbortController>>({});
   const score = quiz.score!;
   const grade = new Map(quiz.grades?.map((g) => [g.questionId, g]));
   const response = new Map(quiz.responses.map((r) => [r.questionId, r]));
 
+  useEffect(() => {
+    const initial: Record<string, string> = {};
+    for (const q of quiz.questions) {
+      if (q.simpler) initial[q.id] = q.simpler;
+    }
+    setSimplerMap(initial);
+  }, [quiz.id, quiz.questions]);
+
+  useEffect(() => () => Object.values(ctrls.current).forEach((c) => c.abort()), []);
+
+  async function explain(questionId: string) {
+    if (explaining[questionId]) return;
+    const prev = simplerMap[questionId] ?? "";
+    let full = "";
+    setExplainErrors((e) => ({ ...e, [questionId]: "" }));
+    setExplaining((e) => ({ ...e, [questionId]: true }));
+    setSimplerMap((m) => ({ ...m, [questionId]: "" }));
+    const ctrl = new AbortController();
+    ctrls.current[questionId] = ctrl;
+    try {
+      await streamPost(
+        `/courses/${courseId}/explain`,
+        { quizId: quiz.id, questionId },
+        (ev) => {
+          if (ev.type === "token") {
+            full += ev.text;
+            setSimplerMap((m) => ({ ...m, [questionId]: full }));
+          }
+          if (ev.type === "error") {
+            if (!full && prev) setSimplerMap((m) => ({ ...m, [questionId]: prev }));
+            setExplainErrors((e) => ({ ...e, [questionId]: ev.error }));
+          }
+        },
+        ctrl.signal,
+      );
+      if (full.trim()) onSimpler?.(questionId, full);
+    } catch (err) {
+      if (!full && prev) setSimplerMap((m) => ({ ...m, [questionId]: prev }));
+      setExplainErrors((e) => ({ ...e, [questionId]: (err as Error).message }));
+    } finally {
+      delete ctrls.current[questionId];
+      setExplaining((e) => ({ ...e, [questionId]: false }));
+    }
+  }
+
   async function retake() {
     setAskRetake(false);
+    Object.values(ctrls.current).forEach((c) => c.abort());
     try {
       onRetake(await retakeQuiz(courseId, quiz.id));
     } catch (err) {
@@ -67,6 +120,13 @@ export default function QuizResults({ courseId, quiz, onRetake }: { courseId: st
                 {q.explanation && <div><dt className="inline text-neutral-500">Why: </dt><dd className="inline text-neutral-300">{q.explanation}</dd></div>}
               </dl>
               <CitationChips courseId={courseId} sources={[q.source]} answer={citeTag(q.source.fileName, q.source.location)} />
+              <SimplerBox
+                simpler={simplerMap[q.id]}
+                streaming={!!explaining[q.id]}
+                error={explainErrors[q.id]}
+                onExplain={() => explain(q.id)}
+                onStop={() => ctrls.current[q.id]?.abort()}
+              />
             </li>
           );
         })}

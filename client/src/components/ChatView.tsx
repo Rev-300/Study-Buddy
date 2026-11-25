@@ -18,10 +18,19 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
   const [loadError, setLoadError] = useState("");
   const [streamingId, setStreamingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [explaining, setExplaining] = useState<Record<string, boolean>>({});
+  const [explainErrors, setExplainErrors] = useState<Record<string, string>>({});
   const [noteCount, setNoteCount] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const explainCtrls = useRef<Record<string, AbortController>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
+
+  const abortExplains = () => {
+    Object.values(explainCtrls.current).forEach((c) => c.abort());
+    explainCtrls.current = {};
+    setExplaining({});
+  };
 
   useEffect(() => {
     listNotes(courseId).then((n) => setNoteCount(n.length)).catch(() => setNoteCount(null));
@@ -31,13 +40,18 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
     setLoadError("");
     if (chat?.id === chatId) return; // we just created it ourselves
     abortRef.current?.abort(); // leaving a chat (or starting a new one) stops its answer
+    abortExplains();
+    setExplainErrors({});
     if (!chatId) return setChat(null);
     setChat(null);
     getChat(courseId, chatId).then(setChat).catch((e) => setLoadError((e as Error).message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, chatId]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    abortExplains();
+  }, []);
 
   // Keep the newest text in view, unless the user scrolled up to read.
   useEffect(() => {
@@ -71,6 +85,7 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
         (ev) => {
           if (ev.type === "sources") patchMessage(tempId, (m) => ({ ...m, sources: ev.sources as Source[] }));
           if (ev.type === "token") patchMessage(tempId, (m) => ({ ...m, content: m.content + ev.text }));
+          if (ev.type === "done" && ev.messageId) patchMessage(tempId, (m) => ({ ...m, id: ev.messageId }));
           if (ev.type === "error") setErrors((e) => ({ ...e, [tempId]: ev.error }));
         },
         ctrl.signal,
@@ -81,6 +96,43 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
       setStreamingId(null);
       abortRef.current = null;
       onChanged();
+    }
+  }
+
+  async function explain(msg: Message) {
+    if (!chat || explaining[msg.id]) return;
+    const prev = msg.simpler;
+    let received = false;
+    setExplainErrors((e) => ({ ...e, [msg.id]: "" }));
+    setExplaining((e) => ({ ...e, [msg.id]: true }));
+    patchMessage(msg.id, (m) => ({ ...m, simpler: "" }));
+    const ctrl = new AbortController();
+    explainCtrls.current[msg.id] = ctrl;
+    const body = msg.id.startsWith("pending-")
+      ? { text: msg.content, sources: msg.sources }
+      : { chatId: chat.id, messageId: msg.id };
+    try {
+      await streamPost(
+        `/courses/${courseId}/explain`,
+        body,
+        (ev) => {
+          if (ev.type === "token") {
+            received = true;
+            patchMessage(msg.id, (m) => ({ ...m, simpler: (m.simpler ?? "") + ev.text }));
+          }
+          if (ev.type === "error") {
+            if (!received && prev) patchMessage(msg.id, (m) => ({ ...m, simpler: prev }));
+            setExplainErrors((e) => ({ ...e, [msg.id]: ev.error }));
+          }
+        },
+        ctrl.signal,
+      );
+    } catch (err) {
+      if (!received && prev) patchMessage(msg.id, (m) => ({ ...m, simpler: prev }));
+      setExplainErrors((e) => ({ ...e, [msg.id]: (err as Error).message }));
+    } finally {
+      delete explainCtrls.current[msg.id];
+      setExplaining((e) => ({ ...e, [msg.id]: false }));
     }
   }
 
@@ -117,7 +169,17 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
             </div>
           )}
           {messages.map((m) => (
-            <MessageBubble key={m.id} courseId={courseId} message={m} streaming={m.id === streamingId} error={errors[m.id]} />
+            <MessageBubble
+              key={m.id}
+              courseId={courseId}
+              message={m}
+              streaming={m.id === streamingId}
+              error={errors[m.id]}
+              explaining={!!explaining[m.id]}
+              explainError={explainErrors[m.id]}
+              onExplain={() => explain(m)}
+              onStopExplain={() => explainCtrls.current[m.id]?.abort()}
+            />
           ))}
         </div>
       </div>
