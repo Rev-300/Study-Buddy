@@ -83,3 +83,5 @@ Every decision goes here. Never re-ask something already answered.
 | 76 | 5 | Explain simpler button | Under every chat answer and every quiz explanation on the results screen | Eyad (pick) |
 | 77 | 5 | Explain simpler result | Inline, in a box under the original | Eyad (pick) |
 | 78 | 4 | Test changed (with reviewer agreement) | "model dies on batch 2" now expects batch 1 kept (ready + note "model stopped responding"), answers still hidden — replaces "whole quiz fails", following the reviewer's own risk note | Eyad rule / reviewer agreed |
+| 79 | 5 | Simpler explanation persistence | Saved in chat/quiz JSON (`simpler` field) so it persists across reload; cleared on quiz retake | Eyad |
+| 80 | 5 | Explain simpler on "not covered" | Hidden on "not covered" / empty chat answers | Eyad |

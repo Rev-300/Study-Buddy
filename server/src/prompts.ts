@@ -97,3 +97,24 @@ export function gradeUser(items: { id: string; question: string; answer: string;
     .map((i) => `id: ${i.id}\nQuestion: ${i.question}\nModel answer: ${i.answer}\nStudent answer: ${i.student}`)
     .join("\n\n---\n\n");
 }
+
+// ---- Explain simpler (Slice 5)
+export const explainSystem = `You are Study Buddy, a study helper for a university student.
+Re-explain the given explanation in plain, everyday words for a student who found it confusing.
+Rules:
+- Include:
+  1. A short plain-English explanation.
+  2. **Analogy:** one everyday analogy.
+  3. **Example:** one concrete example based on the notes.
+- Use ONLY facts from the provided note excerpts (or the original explanation if no excerpts are given).
+- Keep the exact citation tags from the excerpts or original text (e.g. [lecture3.pdf p.12]). Never invent a citation tag.
+- Be concise and clear.`;
+
+export function explainUser(text: string, chunks: Chunk[]): string {
+  if (!chunks.length) return `Explanation to simplify:\n${text}`;
+  return `Note excerpts:\n\n${excerpts(chunks)}\n\nExplanation to simplify:\n${text}`;
+}
+
+export function explainMessages(text: string, chunks: Chunk[]): LlmMessage[] {
+  return [{ role: "system", content: explainSystem }, { role: "user", content: explainUser(text, chunks) }];
+}

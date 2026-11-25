@@ -117,6 +117,7 @@ quizzesRouter.post("/courses/:id/quizzes/:quizId/retake", async (req, res) => {
   const quiz = await changeQuiz(req.params.id, req.params.quizId, (q) => {
     if (q.status !== "submitted") throw new HttpError(409, "Only a submitted quiz can be retaken.");
     q.status = "ready";
+    q.questions = q.questions.map(({ simpler: _s, ...rest }) => rest);
     q.responses = [];
     q.grades = undefined;
     q.score = undefined;

@@ -73,7 +73,7 @@ export function toClient(q: Quiz): Quiz {
   if (q.status === "submitted") return q;
   return {
     ...q,
-    questions: q.questions.map(({ answerIndex: _a, answer: _b, explanation: _e, ...rest }) => ({ ...rest, explanation: "" })),
+    questions: q.questions.map(({ answerIndex: _a, answer: _b, explanation: _e, simpler: _s, ...rest }) => ({ ...rest, explanation: "" })),
     grades: undefined,
     score: undefined,
   };
