@@ -57,10 +57,12 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - Review (Nov 24, break-it subagent, 3 rounds): suite 527 tests, 523 pass, 0 fail, 4 todo (100 quiz tests). 12 bugs found and fixed (null items, typed retry, duplicates, submit 404, damaged/null quiz files, brace chatter, quadratic JSON search, keeping batches written before a model failure, numeric choices, list refresh, confirm dialogs). One test changed with reviewer agreement (DECISIONS #78).
 - Left: test courses "ZZ slice3 test" and "ZZ quiz dev test" can be deleted.
 
-### Slice 5 — Explain simpler  [ ]
-- [ ] "Explain simpler" on any chat answer and quiz explanation
-- [ ] Returns an analogy + example, still citing the notes
-- [ ] Pushed
+### Slice 5 — Explain simpler  [x]
+- [x] "Explain simpler" on any chat answer and quiz explanation
+- [x] Returns an analogy + example, still citing the notes
+- [x] Pushed
+- Notes: verified Nov 25; button under every assistant answer (hidden on "not covered"), and under every quiz question explanation on results screen. Streams inline in a box below the original. Saved in chat/quiz JSON (persists after reload; cleared on retake). POST /api/courses/:id/explain supports chat (chatId+messageId), quiz (quizId+questionId), and standalone (text+sources).
+- Review (Nov 25, break-it subagent, 1 round): suite 549 tests, 545 pass, 0 fail, 4 todo (pre-existing think-filter limits). 20 explain tests covering acceptance (chat/quiz/standalone, SSE, citations, persistence, retake), input validation (bad IDs, mixed modes, disallowed targets), concurrency (409 on same target, concurrent different targets, races with delete/retake), model failures (<think> stripping, http500, hang, garbage, empty, blank, cut-off), and client abort. 4 bugs found and fixed: (1) Stop on "Explain again" before first token wiped previous explanation, (2) concurrent quiz explanations reset each other, (3) explaining a Stop'd chat answer didn't persist, (4) whitespace-only stream left blank box + saveSimpler errors not surfaced as SSE.
 
 ### Slice 6 — Demo polish  [ ]
 - [ ] Sample course preloaded with notes (e.g. AI Lab slides)
