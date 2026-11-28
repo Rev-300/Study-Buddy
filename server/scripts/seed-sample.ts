@@ -22,7 +22,7 @@ const SAMPLE = process.env.SEED_SAMPLE_DIR ? path.resolve(process.env.SEED_SAMPL
 const COURSE = "AI Lab";
 const TYPES = [".pdf", ".pptx", ".docx", ".txt", ".md", ".markdown"];
 const QUESTION_ARG = process.argv.slice(2).join(" ").trim();
-const EXAMPLE_PREFIX = "Explain the key ideas in ";
+const EXAMPLE_TITLE = "Example: ";
 
 type Course = { id: string; name: string };
 type Msg = { role: string; content: string };
@@ -45,16 +45,40 @@ async function withSeedLock<T>(task: () => Promise<T>): Promise<T> {
       fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
       break;
     } catch {
-      const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
-      if (age > 15 * 60_000) fs.rmSync(lock, { force: true }); // left behind by a crashed run
+      if (lockIsStale(lock)) {
+        fs.rmSync(lock, { force: true }); // left behind by a run that was stopped: take over silently
+        continue;
+      }
       if (waited === 0) console.log("Another seed is running; waiting for it to finish…");
       await new Promise((r) => setTimeout(r, 500));
     }
   }
+  const release = () => fs.rmSync(lock, { force: true });
+  const onSignal = () => {
+    release();
+    process.exit(130);
+  };
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
   try {
     return await task();
   } finally {
-    fs.rmSync(lock, { force: true });
+    release();
+    process.off("SIGINT", onSignal);
+    process.off("SIGTERM", onSignal);
+  }
+}
+
+/** A lock is stale if the run that made it has ended (or it's older than 15 minutes). */
+function lockIsStale(lock: string): boolean {
+  try {
+    const pid = Number(fs.readFileSync(lock, "utf8"));
+    if (Date.now() - fs.statSync(lock).mtimeMs > 15 * 60_000) return true;
+    if (!Number.isInteger(pid) || pid <= 0) return false; // being written right now
+    process.kill(pid, 0); // throws if that process no longer exists
+    return false;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "ESRCH";
   }
 }
 
@@ -66,8 +90,8 @@ async function main() {
   }
   const files = fs.existsSync(SAMPLE)
     ? fs.readdirSync(SAMPLE).filter((f) => {
-        const full = path.join(SAMPLE, f);
-        return fs.statSync(full).isFile() && TYPES.includes(path.extname(f).toLowerCase()) && f.toLowerCase() !== "readme.md";
+        const isFile = fs.statSync(path.join(SAMPLE, f), { throwIfNoEntry: false })?.isFile() ?? false;
+        return isFile && TYPES.includes(path.extname(f).toLowerCase()) && f.toLowerCase() !== "readme.md";
       })
     : [];
   if (!files.length) throw new Error(`No note files in ${SAMPLE}. Copy your AI Lab PDFs/slides there first.`);
@@ -123,23 +147,21 @@ async function exampleQuestion(courseId: string): Promise<string> {
   if (QUESTION_ARG) return QUESTION_ARG;
   const notes = await api<{ fileName: string }[]>(`/courses/${courseId}/notes`);
   const first = notes[notes.length - 1];
-  return `${EXAMPLE_PREFIX}${first.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")}.`;
+  return `Explain the key ideas in ${first.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")}.`;
 }
 
 async function exampleChat(courseId: string) {
   const question = await exampleQuestion(courseId);
-  for (const c of await api<{ id: string }[]>(`/courses/${courseId}/chats`)) {
+  for (const c of await api<{ id: string; title: string }[]>(`/courses/${courseId}/chats`)) {
     const msgs = (await api<{ messages: Msg[] }>(`/courses/${courseId}/chats/${c.id}`)).messages;
     if (msgs.some((m) => m.role === "assistant" && !isNotCovered(m.content))) {
       return console.log("  = example chat (course already has an answered chat)");
     }
-    // An earlier example that went unanswered: replace it instead of piling up another one.
-    const first = msgs.find((m) => m.role === "user")?.content ?? "";
-    if (msgs.length <= 2 && (first === question || first.startsWith(EXAMPLE_PREFIX))) {
-      await api(`/courses/${courseId}/chats/${c.id}`, { method: "DELETE" });
-    }
+    // An earlier example chat (the seed's own, by title) that went unanswered: replace it, don't pile up.
+    if (c.title.startsWith(EXAMPLE_TITLE)) await api(`/courses/${courseId}/chats/${c.id}`, { method: "DELETE" });
   }
-  const chat = await api<{ id: string }>(`/courses/${courseId}/chats`, { method: "POST", body: JSON.stringify({}) });
+  const title = (EXAMPLE_TITLE + question).slice(0, 80);
+  const chat = await api<{ id: string }>(`/courses/${courseId}/chats`, { method: "POST", body: JSON.stringify({ title }) });
   process.stdout.write(`  + example chat: asking "${question}"… `);
   const res = await fetch(`${API}/courses/${courseId}/chats/${chat.id}/messages`, {
     method: "POST",

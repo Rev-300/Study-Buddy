@@ -5,7 +5,7 @@ export const MAX_NAME = 120;
 
 /** Strips folders, control characters and characters Windows can't show; caps the length. */
 export function cleanFileName(raw: string): string {
-  const base = raw.split(/[\/]/).pop() ?? "";
+  const base = raw.split(/[\\/]/).pop() ?? ""; // both / and \ (Windows paths)
   const clean = base.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, "").replace(/\s+/g, " ").trim();
   // Count characters, not UTF-16 units, so an emoji is never cut in half.
   const chars = Array.from(clean);
