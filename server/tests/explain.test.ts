@@ -834,4 +834,39 @@ describe("model failures, think filter, timeouts, and aborts", () => {
     const next = await explainSse({ chatId: chat.id, messageId: msgId });
     assert.equal(next.events.at(-1)!.type, "done");
   });
+
+  test("regression: mid-stream chat error returns saved messageId (while empty error omits it) and explain persists on it", async () => {
+    const chat = await newChat(app, bio);
+    const partialAsk = await ask(app, bio, chat.id, "photosynthesis scenario:stream-error");
+    const errEv = partialAsk.events.at(-1)!;
+    assert.equal(errEv.type, "error");
+    assert.ok(typeof errEv.messageId === "string" && errEv.messageId.length > 0, "saved partial answer must emit messageId");
+
+    const explained = await explainSse({ chatId: chat.id, messageId: errEv.messageId });
+    assert.equal(explained.events.at(-1)!.type, "done");
+    const saved = (await getChat(app, bio, chat.id)).data;
+    assert.equal(saved.messages.find((m: any) => m.id === errEv.messageId).simpler, tokensOf(explained.events));
+
+    const emptyAsk = await ask(app, bio, chat.id, "photosynthesis scenario:empty");
+    const emptyErr = emptyAsk.events.at(-1)!;
+    assert.equal(emptyErr.type, "error");
+    assert.equal(emptyErr.messageId, undefined, "unsaved empty answer must not emit messageId");
+  });
+
+  test("regression: saveSimpler failure (file corrupted mid-stream) emits an SSE error event", async () => {
+    const chat = await newChat(app, bio);
+    const asked = await ask(app, bio, chat.id, "photosynthesis");
+    const msgId = asked.events.at(-1)!.messageId as string;
+    const chatFile = path.join(app.dataDir, "courses", bio, "chats", `${chat.id}.json`);
+    const c = JSON.parse(await fs.readFile(chatFile, "utf8"));
+    c.messages[1].content = "Answer scenario:slow-finite";
+    await fs.writeFile(chatFile, JSON.stringify(c));
+
+    const explainPromise = explainSse({ chatId: chat.id, messageId: msgId });
+    await sleep(80);
+    await fs.writeFile(chatFile, "{corrupt json");
+    const res = await explainPromise;
+    assert.equal(res.events.at(-1)!.type, "error", `expected SSE error event, got ${JSON.stringify(res.events)}`);
+    assert.ok(await stillAlive(app));
+  });
 });

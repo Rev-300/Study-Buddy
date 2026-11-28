@@ -85,3 +85,8 @@ Every decision goes here. Never re-ask something already answered.
 | 78 | 4 | Test changed (with reviewer agreement) | "model dies on batch 2" now expects batch 1 kept (ready + note "model stopped responding"), answers still hidden — replaces "whole quiz fails", following the reviewer's own risk note | Eyad rule / reviewer agreed |
 | 79 | 5 | Simpler explanation persistence | Saved in chat/quiz JSON (`simpler` field) so it persists across reload; cleared on quiz retake | Eyad |
 | 80 | 5 | Explain simpler on "not covered" | Hidden on "not covered" / empty chat answers | Eyad |
+| 79 | 6 | Demo course files | Eyad's real AI Lab files (PDF + slides) in `server/data/sample/` | Eyad (pick) |
+| 80 | 6 | Sample files in git | Kept only on the PC (gitignored); `npm run seed` loads them from the folder | Eyad (pick) |
+| 81 | 6 | Demo course name | "AI Lab" | Eyad (pick) |
+| 82 | 6 | Demo safety net | Seed also makes one example chat (one answered question) and one ready-to-take quiz, so the demo has content even if the model is slow | Eyad (pick); "ready, not submitted" = agent, so it can be answered live |
+| 83 | 6 | README screenshots | Captured by the agent from the app | Eyad (pick) |
