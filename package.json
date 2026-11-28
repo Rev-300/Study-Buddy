@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm:dev --prefix server\" \"npm:dev --prefix client\"",
     "test": "npm test --prefix server",
+    "seed": "npm run seed --prefix server",
     "install:all": "npm install && npm install --prefix server && npm install --prefix client"
   },
   "devDependencies": {
