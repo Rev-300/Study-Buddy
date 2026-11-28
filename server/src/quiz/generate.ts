@@ -9,6 +9,9 @@ import { extractJson, validateQuestions } from "./parse.js";
 import { changeQuiz } from "./store.js";
 
 export const BATCH = 5;
+// A batch arrives in one piece (no streaming), so allow time for the whole reply.
+// LLM_IDLE_TIMEOUT_MS is only set by tests (short timeouts); real runs use 5 minutes.
+export const QUIZ_TIMEOUT_MS = Number(process.env.QUIZ_TIMEOUT_MS) || Number(process.env.LLM_IDLE_TIMEOUT_MS) || 300_000;
 const CHUNKS_PER_QUESTION = 2;
 const MAX_BATCH_CHARS = 8000;
 
@@ -54,7 +57,7 @@ async function writeBatch(batch: Batch): Promise<QuizQuestion[]> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let reply = "";
     try {
-      reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4, maxTokens: 4000 });
+      reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0.4, maxTokens: 4000, timeoutMs: QUIZ_TIMEOUT_MS });
       const seenText = new Set<string>();
       const valid = validateQuestions(extractJson(reply), batch.chunks).filter((q) => {
         const key = q.question.toLowerCase();
@@ -124,9 +127,13 @@ export async function generateQuiz(courseId: string, quizId: string): Promise<vo
   } catch (err) {
     const gone = err instanceof HttpError && err.status === 404; // quiz or course deleted meanwhile
     if (!gone) {
-      const msg = (err as Error).message.startsWith("Model")
-        ? "Couldn't reach the model to write this quiz. Check that Bionic is running, then try again."
-        : (err as Error).message;
+      const raw = (err as Error).message;
+      if (raw.startsWith("Model")) console.warn(`Quiz ${quizId} failed: ${raw}`); // the details go to the server log only
+      const msg = raw.startsWith("Model timed out")
+        ? "The model took too long to write this quiz. Check that Bionic is running, then try again with fewer questions."
+        : raw.startsWith("Model")
+          ? "Couldn't reach the model to write this quiz. Check that Bionic is running, then try again."
+          : raw;
       await changeQuiz(courseId, quizId, (q) => {
         q.status = "failed";
         q.error = msg;

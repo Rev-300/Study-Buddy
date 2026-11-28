@@ -3,7 +3,13 @@ import { env } from "./env.js";
 import { ThinkFilter } from "./think-filter.js";
 
 export type LlmMessage = { role: "system" | "user" | "assistant"; content: string };
-export type LlmOptions = { temperature?: number; maxTokens?: number; signal?: AbortSignal };
+export type LlmOptions = {
+  temperature?: number;
+  maxTokens?: number;
+  signal?: AbortSignal;
+  /** Override the no-reply limit. For chat() (no streaming) this is the limit for the WHOLE reply. */
+  timeoutMs?: number;
+};
 
 // No reply bytes for this long = give up. Long answers may stream for longer than this in total.
 // LLM_IDLE_TIMEOUT_MS exists only so tests can use a short timeout.
@@ -23,12 +29,12 @@ function body(messages: LlmMessage[], opts: LlmOptions, stream: boolean) {
 }
 
 /** Aborts when the caller aborts OR when no data arrives for IDLE_TIMEOUT_MS. */
-function idleController(outer?: AbortSignal) {
+function idleController(outer?: AbortSignal, timeoutMs = IDLE_TIMEOUT_MS) {
   const ctrl = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const kick = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => ctrl.abort(new Error("Model timed out (no reply for 120 s)")), IDLE_TIMEOUT_MS);
+    timer = setTimeout(() => ctrl.abort(new Error(`Model timed out (no reply for ${Math.round(timeoutMs / 1000)} s)`)), timeoutMs);
   };
   const onOuterAbort = () => ctrl.abort(outer!.reason);
   // An already-aborted signal never fires "abort", so check it now: don't call the model at all.
@@ -79,7 +85,7 @@ function parseLine(data: string): StreamLine {
 
 /** Non-streaming call (used for quiz JSON). Returns the reply text. */
 export async function chat(messages: LlmMessage[], opts: LlmOptions = {}): Promise<string> {
-  const idle = idleController(opts.signal);
+  const idle = idleController(opts.signal, opts.timeoutMs);
   try {
     const res = await post(body(messages, opts, false), idle.signal);
     let data: { choices?: { message?: { content?: string } }[] };
@@ -103,7 +109,7 @@ export async function chatStream(
   onToken: (text: string) => void,
   opts: LlmOptions = {},
 ): Promise<string> {
-  const idle = idleController(opts.signal);
+  const idle = idleController(opts.signal, opts.timeoutMs);
   const filter = new ThinkFilter();
   let full = "";
   const emit = (t: string) => {

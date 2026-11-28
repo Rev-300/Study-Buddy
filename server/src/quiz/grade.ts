@@ -3,6 +3,7 @@ import { HttpError } from "../errors.js";
 import { chat } from "../llm.js";
 import { gradeSystem, gradeUser, RETRY_JSON } from "../prompts.js";
 import type { Quiz, QuizGrade, Verdict } from "../types.js";
+import { QUIZ_TIMEOUT_MS } from "./generate.js";
 import { extractJson } from "./parse.js";
 
 const POINTS: Record<Verdict, number> = { correct: 1, partial: 0.5, wrong: 0 };
@@ -14,7 +15,7 @@ async function gradeShortAnswers(items: { id: string; question: string; answer: 
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0, maxTokens: 3000 });
+      const reply = await chat(attempt === 0 ? messages : [...messages, { role: "user", content: RETRY_JSON }], { temperature: 0, maxTokens: 3000, timeoutMs: QUIZ_TIMEOUT_MS });
       const grades = (extractJson(reply) as { grades?: unknown }).grades;
       if (!Array.isArray(grades)) continue;
       const out = new Map<string, { verdict: Verdict; feedback: string }>();
