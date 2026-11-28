@@ -4,3 +4,4 @@ server/data/sample/** binary
 *.pdf binary
 *.docx binary
 *.pptx binary
+server/data/sample/README.md -binary

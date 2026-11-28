@@ -1,22 +1,31 @@
 // Seeds the demo "AI Lab" course from server/data/sample/ through the running app's API (DECISIONS #79–82).
-// Run from the repo root with the app running:  npm run seed
-// Safe to run again: the course is created once, files already in it are skipped,
-// and the example chat/quiz are only made when the course has none.
+// Run from the repo root with the app running:  npm run seed   (optional: npm run seed -- "your question")
+// Safe to run again: the course is created once, files already in it are skipped, an unanswered
+// example chat is replaced (not piled up), and a quiz is only written when no usable one exists.
+import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
+import { cleanFileName } from "../src/filenames.js";
+import { isNotCovered } from "../src/prompts.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-dotenv.config({ path: path.join(ROOT, ".env"), quiet: true });
-const API = `http://localhost:${process.env.PORT ?? 4000}/api`;
-const SAMPLE = path.join(ROOT, "server", "data", "sample");
+// .env wins over the shell (like the server), except when tests point the seed elsewhere with SEED_API.
+const fileEnv = fs.existsSync(path.join(ROOT, ".env")) ? dotenv.parse(fs.readFileSync(path.join(ROOT, ".env"))) : {};
+const env = (k: string) => (process.env.SEED_API ? process.env[k] ?? fileEnv[k] : fileEnv[k] ?? process.env[k]);
+// SEED_API / SEED_SAMPLE_DIR exist only so tests can point the seed at a test server and a temp folder.
+const API = process.env.SEED_API || `http://localhost:${env("PORT") ?? 4000}/api`;
+const MODEL_URL = (env("QWEN_BASE_URL") ?? "").replace(/\/+$/, "");
+const SAMPLE = process.env.SEED_SAMPLE_DIR ? path.resolve(process.env.SEED_SAMPLE_DIR) : path.join(ROOT, "server", "data", "sample");
 const COURSE = "AI Lab";
 const TYPES = [".pdf", ".pptx", ".docx", ".txt", ".md", ".markdown"];
-// Optional: npm run seed -- "What is backpropagation?"  (otherwise built from the first note's first line)
 const QUESTION_ARG = process.argv.slice(2).join(" ").trim();
+const EXAMPLE_PREFIX = "Explain the key ideas in ";
 
 type Course = { id: string; name: string };
+type Msg = { role: string; content: string };
 
 async function api<T>(p: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(API + p, {
@@ -28,6 +37,27 @@ async function api<T>(p: string, init: RequestInit = {}): Promise<T> {
   return data;
 }
 
+/** One seed at a time per app: a second run waits, so two runs can't create two "AI Lab" courses. */
+async function withSeedLock<T>(task: () => Promise<T>): Promise<T> {
+  const lock = path.join(os.tmpdir(), `study-buddy-seed-${crypto.createHash("sha1").update(API).digest("hex").slice(0, 12)}.lock`);
+  for (let waited = 0; ; waited += 500) {
+    try {
+      fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+      break;
+    } catch {
+      const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+      if (age > 15 * 60_000) fs.rmSync(lock, { force: true }); // left behind by a crashed run
+      if (waited === 0) console.log("Another seed is running; waiting for it to finish…");
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  try {
+    return await task();
+  } finally {
+    fs.rmSync(lock, { force: true });
+  }
+}
+
 async function main() {
   try {
     await api("/health");
@@ -35,80 +65,95 @@ async function main() {
     throw new Error(`Can't reach the app at ${API}. Start it first with "npm run dev".`);
   }
   const files = fs.existsSync(SAMPLE)
-    ? fs.readdirSync(SAMPLE).filter((f) => TYPES.includes(path.extname(f).toLowerCase()) && f.toLowerCase() !== "readme.md")
+    ? fs.readdirSync(SAMPLE).filter((f) => {
+        const full = path.join(SAMPLE, f);
+        return fs.statSync(full).isFile() && TYPES.includes(path.extname(f).toLowerCase()) && f.toLowerCase() !== "readme.md";
+      })
     : [];
   if (!files.length) throw new Error(`No note files in ${SAMPLE}. Copy your AI Lab PDFs/slides there first.`);
 
-  const courses = await api<Course[]>("/courses");
-  const course = courses.find((c) => c.name === COURSE) ?? (await api<Course>("/courses", { method: "POST", body: JSON.stringify({ name: COURSE }) }));
-  console.log(`Course "${course.name}" (${course.id})`);
+  await withSeedLock(async () => {
+    const courses = await api<Course[]>("/courses");
+    const course = courses.find((c) => c.name === COURSE) ?? (await api<Course>("/courses", { method: "POST", body: JSON.stringify({ name: COURSE }) }));
+    console.log(`Course "${course.name}" (${course.id})`);
+    await uploadNew(course.id, files);
 
-  const notes = await api<{ fileName: string }[]>(`/courses/${course.id}/notes`);
-  const have = new Set(notes.map((n) => n.fileName.toLowerCase()));
+    if ((await api<unknown[]>(`/courses/${course.id}/notes`)).length === 0) {
+      throw new Error("No notes could be uploaded, so no example chat or quiz was made. Check the files above.");
+    }
+    if (!(await modelUp())) {
+      console.log("  ! Bionic (the model) isn't reachable: skipped the example chat and quiz. Start it and run npm run seed again.");
+    } else {
+      await exampleChat(course.id);
+      await exampleQuiz(course.id);
+    }
+  });
+  console.log("Done. Open http://localhost:5173 and pick the AI Lab course.");
+}
+
+async function uploadNew(courseId: string, files: string[]) {
+  const have = new Set((await api<{ fileName: string }[]>(`/courses/${courseId}/notes`)).map((n) => n.fileName.toLowerCase()));
   for (const f of files) {
-    if (have.has(f.toLowerCase())) {
+    // Compare the name the server will store (it tidies spaces and odd characters).
+    if (have.has(cleanFileName(f).toLowerCase())) {
       console.log(`  = ${f} (already there)`);
       continue;
     }
-    const form = new FormData();
-    form.append("file", new Blob([fs.readFileSync(path.join(SAMPLE, f))]), f);
     try {
-      const note = await api<{ charCount: number }>(`/courses/${course.id}/notes`, { method: "POST", body: form });
+      const form = new FormData();
+      form.append("file", new Blob([fs.readFileSync(path.join(SAMPLE, f))]), f);
+      const note = await api<{ charCount: number }>(`/courses/${courseId}/notes`, { method: "POST", body: form });
       console.log(`  + ${f} (${note.charCount.toLocaleString("en")} characters)`);
     } catch (err) {
       console.log(`  ! ${f}: ${(err as Error).message}`);
     }
   }
-
-  if (!(await modelUp())) {
-    console.log("  ! Bionic (the model) isn't reachable: skipped the example chat and quiz. Start it and run npm run seed again.");
-  } else {
-    await exampleChat(course.id);
-    await exampleQuiz(course.id);
-  }
-  console.log("Done. Open http://localhost:5173 and pick the AI Lab course.");
 }
 
 async function modelUp(): Promise<boolean> {
-  const base = (process.env.QWEN_BASE_URL ?? "").replace(/\/+$/, "");
   try {
-    return (await fetch(`${base}/models`, { signal: AbortSignal.timeout(5000) })).ok;
+    return (await fetch(`${MODEL_URL}/models`, { signal: AbortSignal.timeout(5000) })).ok;
   } catch {
     return false;
   }
 }
 
-/** A question the notes can answer: about the first line of the first note (e.g. a lecture title). */
+/** A question the notes can answer: about the oldest note's name, unless one was given. */
 async function exampleQuestion(courseId: string): Promise<string> {
   if (QUESTION_ARG) return QUESTION_ARG;
-  type Note = { id: string; fileName: string };
-  const notes = await api<Note[]>(`/courses/${courseId}/notes`);
-  const first = notes[notes.length - 1]; // oldest
-  const title = first ? first.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") : "these notes";
-  return `Explain the key ideas in ${title}.`;
+  const notes = await api<{ fileName: string }[]>(`/courses/${courseId}/notes`);
+  const first = notes[notes.length - 1];
+  return `${EXAMPLE_PREFIX}${first.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")}.`;
 }
 
 async function exampleChat(courseId: string) {
-  type ChatMeta = { id: string };
-  type Chat = { messages: { role: string; content: string }[] };
-  for (const c of await api<ChatMeta[]>(`/courses/${courseId}/chats`)) {
-    const chat = await api<Chat>(`/courses/${courseId}/chats/${c.id}`);
-    if (chat.messages.some((m) => m.role === "assistant" && !m.content.includes("don't cover that"))) {
+  const question = await exampleQuestion(courseId);
+  for (const c of await api<{ id: string }[]>(`/courses/${courseId}/chats`)) {
+    const msgs = (await api<{ messages: Msg[] }>(`/courses/${courseId}/chats/${c.id}`)).messages;
+    if (msgs.some((m) => m.role === "assistant" && !isNotCovered(m.content))) {
       return console.log("  = example chat (course already has an answered chat)");
     }
+    // An earlier example that went unanswered: replace it instead of piling up another one.
+    const first = msgs.find((m) => m.role === "user")?.content ?? "";
+    if (msgs.length <= 2 && (first === question || first.startsWith(EXAMPLE_PREFIX))) {
+      await api(`/courses/${courseId}/chats/${c.id}`, { method: "DELETE" });
+    }
   }
-  const QUESTION = await exampleQuestion(courseId);
   const chat = await api<{ id: string }>(`/courses/${courseId}/chats`, { method: "POST", body: JSON.stringify({}) });
-  process.stdout.write(`  + example chat: asking "${QUESTION}"… `);
+  process.stdout.write(`  + example chat: asking "${question}"… `);
   const res = await fetch(`${API}/courses/${courseId}/chats/${chat.id}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: QUESTION }),
+    body: JSON.stringify({ content: question }),
   });
-  const text = await res.text();
-  const last = text.trim().split("\n").filter((l) => l.startsWith("data:")).pop() ?? "";
-  const covered = !text.includes("don't cover that") && !text.includes("don\u2019t cover that");
-  console.log(!last.includes('"done"') ? `no answer (${last.slice(5, 160) || res.status})` : covered ? "answered" : "answered, but the notes didn't cover it: try npm run seed -- \"<a question about your notes>\"");
+  const events = (await res.text())
+    .split("\n")
+    .filter((l) => l.startsWith("data:"))
+    .map((l) => JSON.parse(l.slice(5)) as { type: string; text?: string; error?: string });
+  const answer = events.filter((e) => e.type === "token").map((e) => e.text).join("");
+  const end = events[events.length - 1];
+  if (end?.type !== "done") return console.log(`no answer (${end?.error ?? res.status})`);
+  console.log(isNotCovered(answer) ? 'answered, but the notes didn\'t cover it: try npm run seed -- "<a question about your notes>"' : "answered");
 }
 
 async function exampleQuiz(courseId: string) {
@@ -120,8 +165,7 @@ async function exampleQuiz(courseId: string) {
     await new Promise((r) => setTimeout(r, 3000));
     const q = await api<{ status: string; error?: string; questions: unknown[] }>(`/courses/${courseId}/quizzes/${quiz.id}`);
     if (q.status === "generating") continue;
-    console.log(q.status === "ready" ? `ready (${q.questions.length} questions, not taken yet)` : `failed: ${q.error}`);
-    return;
+    return console.log(q.status === "ready" ? `ready (${q.questions.length} questions, not taken yet)` : `failed: ${q.error}`);
   }
 }
 

@@ -4,6 +4,7 @@ import path from "node:path";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { chunkBlocks } from "../chunk.js";
+import { cleanFileName } from "../filenames.js";
 import { HttpError } from "../errors.js";
 import { forgetNote, forgetUnder, readNoteCached } from "../note-cache.js";
 import { fileTypeOf, parseFile } from "../parsers/index.js";
@@ -15,7 +16,6 @@ import { getCourse } from "./courses.js";
 export const notesRouter = Router();
 
 export const MAX_UPLOAD_MB = 25;
-const MAX_NAME = 120;
 /** Most text one note may hold: a bit more than a 25 MB plain-text file. Stops runaway extraction. */
 export const MAX_CHARS = 30_000_000;
 
@@ -46,16 +46,7 @@ async function requireCourse(courseId: string) {
   return course;
 }
 
-/** Strips folders, control characters and characters Windows can't show; caps the length. */
-export function cleanFileName(raw: string): string {
-  const base = raw.split(/[\\/]/).pop() ?? "";
-  const clean = base.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, "").replace(/\s+/g, " ").trim();
-  // Count characters, not UTF-16 units, so an emoji is never cut in half.
-  const chars = Array.from(clean);
-  if (chars.length <= MAX_NAME) return clean;
-  const ext = Array.from(path.extname(clean));
-  return chars.slice(0, MAX_NAME - ext.length).join("") + ext.join("");
-}
+export { cleanFileName } from "../filenames.js";
 
 const toMeta = ({ chunks: _chunks, ...meta }: Note): NoteMeta => meta;
 
