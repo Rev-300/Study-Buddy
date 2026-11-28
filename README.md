@@ -37,7 +37,7 @@ You need Node 20+ and Bionic (or any OpenAI-compatible local model server) runni
    ```
    npm run seed
    ```
-   This creates the "AI Lab" course with those notes, one example chat and one ready-to-take quiz. Running it again is safe.
+   This creates the "AI Lab" course with those notes, one example chat and one ready-to-take quiz (those two need Bionic running; otherwise the seed skips them and says so). Running it again is safe.
 
 Run the test suite with `npm test` (no model needed: the tests use a fake one).
 
@@ -73,6 +73,7 @@ Hardware used: AMD Ryzen 5 7600, Radeon RX 6600 (8 GB), 32 GB RAM. The first mod
 ## Troubleshooting
 
 - **"Can't reach the model… is Bionic running?"**: start Bionic, load the model, turn on the Local Model API, and check the port in `.env`.
+- **`npm run seed` says "Can't reach the app"**: start the app with `npm run dev` first, then run the seed in a second terminal.
 - **First reply is slow**: the model loads into memory on the first request after it's been idle.
 - **Quiz takes a while**: about 15–35 seconds per question on the 9B; you can leave the page while it writes.
 - **PowerShell**: use `curl.exe`, not `curl`.
