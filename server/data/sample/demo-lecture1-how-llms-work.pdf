@@ -1,0 +1,179 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R 11 0 R] /Count 5 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 13 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1820 >>
+stream
+BT /F1 12 Tf 72 720 Td (Lecture 1: How Large Language Models Work) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (What is a language model?) Tj ET
+BT /F1 12 Tf 72 672 Td (A language model is a program that predicts the next piece of text. Given the words so far,) Tj ET
+BT /F1 12 Tf 72 656 Td (it) Tj ET
+BT /F1 12 Tf 72 640 Td (assigns a probability to every possible next token and picks one. Repeating this step, one) Tj ET
+BT /F1 12 Tf 72 624 Td (token) Tj ET
+BT /F1 12 Tf 72 608 Td (at a time, produces whole sentences, answers and essays. A large language model \(LLM\) is a) Tj ET
+BT /F1 12 Tf 72 592 Td (language model with billions of parameters, trained on a very large amount of text.) Tj ET
+BT /F1 12 Tf 72 576 Td () Tj ET
+BT /F1 12 Tf 72 560 Td (Tokens) Tj ET
+BT /F1 12 Tf 72 544 Td (Models do not read letters or whole words. Text is first split into tokens: common words are) Tj ET
+BT /F1 12 Tf 72 528 Td (a) Tj ET
+BT /F1 12 Tf 72 512 Td (single token, while rare words are split into several pieces. As a rule of thumb, one token) Tj ET
+BT /F1 12 Tf 72 496 Td (is) Tj ET
+BT /F1 12 Tf 72 480 Td (about three quarters of an English word, so 1,000 tokens is roughly 750 words. Speed is) Tj ET
+BT /F1 12 Tf 72 464 Td (measured) Tj ET
+BT /F1 12 Tf 72 448 Td (in tokens per second, and limits such as the context window are counted in tokens.) Tj ET
+BT /F1 12 Tf 72 432 Td () Tj ET
+BT /F1 12 Tf 72 416 Td (Parameters) Tj ET
+BT /F1 12 Tf 72 400 Td (The parameters \(or weights\) are the numbers the model learned during training. A "9B" model) Tj ET
+BT /F1 12 Tf 72 384 Td (has) Tj ET
+BT /F1 12 Tf 72 368 Td (about 9 billion parameters. More parameters usually means the model knows more and reasons) Tj ET
+BT /F1 12 Tf 72 352 Td (better, but it also needs more memory and runs more slowly.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 13 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1785 >>
+stream
+BT /F1 12 Tf 72 720 Td (Training in three stages) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (1. Pre-training) Tj ET
+BT /F1 12 Tf 72 672 Td (The model reads a huge collection of text and learns to predict the next token. This is) Tj ET
+BT /F1 12 Tf 72 656 Td (where it) Tj ET
+BT /F1 12 Tf 72 640 Td (picks up grammar, facts and patterns of reasoning. Pre-training is by far the most expensive) Tj ET
+BT /F1 12 Tf 72 624 Td (stage and needs large clusters of GPUs for weeks.) Tj ET
+BT /F1 12 Tf 72 608 Td () Tj ET
+BT /F1 12 Tf 72 592 Td (2. Fine-tuning) Tj ET
+BT /F1 12 Tf 72 576 Td (The pre-trained model is trained further on examples of the behaviour we want, such as) Tj ET
+BT /F1 12 Tf 72 560 Td (following) Tj ET
+BT /F1 12 Tf 72 544 Td (instructions or answering questions politely. Fine-tuning changes the weights, but it uses) Tj ET
+BT /F1 12 Tf 72 528 Td (far) Tj ET
+BT /F1 12 Tf 72 512 Td (less data than pre-training.) Tj ET
+BT /F1 12 Tf 72 496 Td () Tj ET
+BT /F1 12 Tf 72 480 Td (3. Alignment with human feedback) Tj ET
+BT /F1 12 Tf 72 464 Td (People rank several answers to the same prompt. The model is then trained to prefer the kind) Tj ET
+BT /F1 12 Tf 72 448 Td (of) Tj ET
+BT /F1 12 Tf 72 432 Td (answers people ranked highly. This is often called reinforcement learning from human) Tj ET
+BT /F1 12 Tf 72 416 Td (feedback) Tj ET
+BT /F1 12 Tf 72 400 Td (\(RLHF\). It makes the model more helpful and more careful, but it does not give it new) Tj ET
+BT /F1 12 Tf 72 384 Td (knowledge.) Tj ET
+BT /F1 12 Tf 72 368 Td () Tj ET
+BT /F1 12 Tf 72 352 Td (Key idea: after training, the weights are fixed. The model does not learn from your) Tj ET
+BT /F1 12 Tf 72 336 Td (conversation. Anything it should know at answer time has to be put into the prompt.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 13 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1600 >>
+stream
+BT /F1 12 Tf 72 720 Td (The context window) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (The context window is the amount of text the model can look at in one request, measured in) Tj ET
+BT /F1 12 Tf 72 672 Td (tokens. It includes the instructions, the conversation so far, any documents pasted in, and) Tj ET
+BT /F1 12 Tf 72 656 Td (the) Tj ET
+BT /F1 12 Tf 72 640 Td (answer being written. Text outside the window is simply not seen.) Tj ET
+BT /F1 12 Tf 72 624 Td () Tj ET
+BT /F1 12 Tf 72 608 Td (Because of the window, applications choose carefully what to send. A study app cannot send a) Tj ET
+BT /F1 12 Tf 72 592 Td (whole textbook with every question, so it selects the few passages that matter \(see Lecture) Tj ET
+BT /F1 12 Tf 72 576 Td (2 on) Tj ET
+BT /F1 12 Tf 72 560 Td (retrieval\). Longer prompts also make every answer slower, because the model has to process) Tj ET
+BT /F1 12 Tf 72 544 Td (all) Tj ET
+BT /F1 12 Tf 72 528 Td (of them before writing the first token.) Tj ET
+BT /F1 12 Tf 72 512 Td () Tj ET
+BT /F1 12 Tf 72 496 Td (Temperature) Tj ET
+BT /F1 12 Tf 72 480 Td (Temperature controls how random the choice of the next token is. At temperature 0 the model) Tj ET
+BT /F1 12 Tf 72 464 Td (almost always picks the most likely token, which gives focused and repeatable answers.) Tj ET
+BT /F1 12 Tf 72 448 Td (Higher) Tj ET
+BT /F1 12 Tf 72 432 Td (temperatures \(around 0.7 to 1.0\) give more varied and creative text, but also more mistakes.) Tj ET
+BT /F1 12 Tf 72 416 Td (Tasks that need exact output, such as writing JSON for a quiz, use a low temperature.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 13 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 1684 >>
+stream
+BT /F1 12 Tf 72 720 Td (Hallucinations) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (A hallucination is a confident answer that is false. It happens because the model is trained) Tj ET
+BT /F1 12 Tf 72 672 Td (to produce likely-sounding text, not to check facts. When it does not know something, the) Tj ET
+BT /F1 12 Tf 72 656 Td (most) Tj ET
+BT /F1 12 Tf 72 640 Td (likely continuation can still be a fluent, specific and wrong answer, such as an invented) Tj ET
+BT /F1 12 Tf 72 624 Td (citation or a made-up date.) Tj ET
+BT /F1 12 Tf 72 608 Td () Tj ET
+BT /F1 12 Tf 72 592 Td (Ways to reduce hallucinations) Tj ET
+BT /F1 12 Tf 72 576 Td (- Give the model the source text in the prompt and tell it to answer only from that text.) Tj ET
+BT /F1 12 Tf 72 560 Td (- Ask it to cite where each claim came from, so a reader can check.) Tj ET
+BT /F1 12 Tf 72 544 Td (- Tell it what to say when the sources do not contain the answer, for example) Tj ET
+BT /F1 12 Tf 72 528 Td (  "Your notes don't cover that.") Tj ET
+BT /F1 12 Tf 72 512 Td (- Use a low temperature for factual tasks.) Tj ET
+BT /F1 12 Tf 72 496 Td (- Check structured output \(like quiz JSON\) with code before trusting it.) Tj ET
+BT /F1 12 Tf 72 480 Td () Tj ET
+BT /F1 12 Tf 72 464 Td (Reasoning \("thinking"\) models) Tj ET
+BT /F1 12 Tf 72 448 Td (Some models write out their reasoning before the final answer. This can improve hard) Tj ET
+BT /F1 12 Tf 72 432 Td (problems,) Tj ET
+BT /F1 12 Tf 72 416 Td (but it costs many extra tokens and time. For short, source-based answers the thinking step) Tj ET
+BT /F1 12 Tf 72 400 Td (can) Tj ET
+BT /F1 12 Tf 72 384 Td (be switched off to keep responses fast.) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 13 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 1475 >>
+stream
+BT /F1 12 Tf 72 720 Td (Summary of Lecture 1) Tj ET
+BT /F1 12 Tf 72 704 Td () Tj ET
+BT /F1 12 Tf 72 688 Td (- An LLM predicts the next token, one at a time.) Tj ET
+BT /F1 12 Tf 72 672 Td (- A token is about three quarters of a word; speed and limits are counted in tokens.) Tj ET
+BT /F1 12 Tf 72 656 Td (- Parameters are the learned weights; more parameters means more capability and more memory.) Tj ET
+BT /F1 12 Tf 72 640 Td (- Training has three stages: pre-training, fine-tuning, and alignment with human feedback.) Tj ET
+BT /F1 12 Tf 72 624 Td (- After training the weights are fixed; new knowledge must come through the prompt.) Tj ET
+BT /F1 12 Tf 72 608 Td (- The context window limits how much text the model sees in one request.) Tj ET
+BT /F1 12 Tf 72 592 Td (- Temperature trades focus for variety; use low values for exact tasks.) Tj ET
+BT /F1 12 Tf 72 576 Td (- Hallucinations are fluent but false answers; grounding in sources and citations reduces) Tj ET
+BT /F1 12 Tf 72 560 Td (them.) Tj ET
+BT /F1 12 Tf 72 544 Td () Tj ET
+BT /F1 12 Tf 72 528 Td (Review questions) Tj ET
+BT /F1 12 Tf 72 512 Td (1. Why can't a chatbot remember a fact you told it in yesterday's conversation?) Tj ET
+BT /F1 12 Tf 72 496 Td (2. Roughly how many words fit in a 4,000-token context window?) Tj ET
+BT /F1 12 Tf 72 480 Td (3. Which training stage teaches a model to follow instructions?) Tj ET
+BT /F1 12 Tf 72 464 Td (4. Give two ways an application can reduce hallucinations.) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000140 00000 n 
+0000000267 00000 n 
+0000002139 00000 n 
+0000002266 00000 n 
+0000004103 00000 n 
+0000004230 00000 n 
+0000005882 00000 n 
+0000006010 00000 n 
+0000007747 00000 n 
+0000007876 00000 n 
+0000009404 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R >>
+startxref
+9475
+%%EOF
