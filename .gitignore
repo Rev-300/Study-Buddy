@@ -7,4 +7,5 @@ server/data/*
 !server/data/sample/
 server/data/sample/*
 !server/data/sample/README.md
+!server/data/sample/demo-*
 .claude/
