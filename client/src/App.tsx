@@ -5,14 +5,17 @@ import ChatList from "./components/ChatList";
 import Sidebar from "./components/Sidebar";
 import { useChats } from "./hooks/useChats";
 import CoursePage, { type CourseTab } from "./pages/CoursePage";
+import HomePage from "./pages/HomePage";
 import TestPage from "./pages/TestPage";
 import { matchPath, navigate, usePath } from "./router";
 import type { ChatMeta, Course } from "./types";
+import { OwlMark } from "./components/Logo";
 
 function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      {title === "Study Buddy" && <OwlMark size={120} className="mb-6" />}
+      <h1 className="font-display text-4xl font-semibold">{title}</h1>
       <p className="mt-2 max-w-md text-neutral-400">{text}</p>
       {children}
     </div>
@@ -100,7 +103,7 @@ export default function App() {
   else if (loadError)
     page = (
       <Message title="Something went wrong" text={loadError}>
-        <button onClick={load} className="mt-4 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover">
+        <button onClick={load} className="mt-4 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover">
           Try again
         </button>
       </Message>
@@ -119,8 +122,7 @@ export default function App() {
       />
     );
   else if (courseId) page = <Message title="Course not found" text="It may have been deleted. Pick another course on the left." />;
-  else if (courses.length === 0) page = <Message title="Study Buddy" text="No courses yet. Create one to start uploading notes." />;
-  else page = <Message title="Study Buddy" text="Pick a course on the left, or create a new one." />;
+  else page = <HomePage courses={courses} onCreate={create} />;
 
   return (
     <div className="flex h-full">
