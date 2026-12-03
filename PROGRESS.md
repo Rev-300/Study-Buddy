@@ -64,13 +64,17 @@ Update this file at the end of every slice. Core slices go in order; extras only
 - Notes: verified Nov 25; button under every assistant answer (hidden on "not covered"), and under every quiz question explanation on results screen. Streams inline in a box below the original. Saved in chat/quiz JSON (persists after reload; cleared on retake). POST /api/courses/:id/explain supports chat (chatId+messageId), quiz (quizId+questionId), and standalone (text+sources).
 - Review (Nov 25, break-it subagent, 1 round): suite 549 tests, 545 pass, 0 fail, 4 todo (pre-existing think-filter limits). 20 explain tests covering acceptance (chat/quiz/standalone, SSE, citations, persistence, retake), input validation (bad IDs, mixed modes, disallowed targets), concurrency (409 on same target, concurrent different targets, races with delete/retake), model failures (<think> stripping, http500, hang, garbage, empty, blank, cut-off), and client abort. 4 bugs found and fixed: (1) Stop on "Explain again" before first token wiped previous explanation, (2) concurrent quiz explanations reset each other, (3) explaining a Stop'd chat answer didn't persist, (4) whitespace-only stream left blank box + saveSimpler errors not surfaced as SSE.
 
-### Slice 6 — Demo polish  [ ]
-- [ ] Sample course preloaded with notes (e.g. AI Lab slides)
-- [ ] Navigation between courses, chats, notes and quizzes feels smooth
-- [ ] Empty states, loading states and error messages everywhere
-- [ ] README: how to run, architecture diagram, screenshots
-- [ ] Full demo flow runs start to finish with no errors
-- [ ] Pushed
+### Slice 6 — Demo polish  [~]
+- [x] Sample course preloaded with notes: 3 original demo lectures in server/data/sample/demo-* (DECISIONS #84), loaded with `npm run seed`
+- [x] Navigation between courses, chats, notes and quizzes feels smooth
+- [x] Empty states, loading states and error messages everywhere
+- [x] README: try-it-yourself guide, architecture diagram, screenshots, troubleshooting
+- [~] Full demo flow: run 1 passed all 6 steps (Nov 28); run 2 stopped when Bionic shut down mid-quiz. Re-run once Bionic is fast again.
+- [x] Pushed (Dec 2), except the "What next" slide commit (local only)
+- Review (break-it subagent, 3 rounds): suite 596 tests, 591 pass, 0 fail, 1 skipped, 4 todo. Fixed: seed races and lock, piled-up example chats, not-covered/name rules, quiz 5-minute model limit.
+- Status Dec 2: Bionic speed dropped to ~3 tok/s (model loaded with parallel 4, context 16384, speculative decoding off). Fix in Bionic: parallel 1, context 8192, speculative decoding on.
+- Presentation (Dec 4): 14-slide deck at https://claude.ai/artifact/BKxHQFmnTCyZiMdRR7yxDr (source in docs/presentation/). Left for Eyad: record the demo video (Snipping Tool, trim to 2:15 in Clipchamp), add one point from Chowa et al. in slide 12 notes, make the GitHub repo public.
+- Old test course "Old AI Lab (test)" still in the app; delete when convenient.
 
 ## Extras (only after all core slices are done)
 - [ ] More file types: Excel/CSV, images and scanned PDFs (OCR), HTML pages
