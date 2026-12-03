@@ -1,15 +1,17 @@
 # Study Buddy
 
-Study from your own course notes with an AI model that runs **locally on this PC**: no cloud, no account, no internet needed.
-Upload notes to a course, chat with them (every answer cites the page or slide), quiz yourself, and get hard ideas explained simply.
+Study from your own course notes with an AI model that runs **on your own computer**: no cloud, no account, no internet needed once it's set up.
+Upload notes to a course, ask questions (every answer cites the page or slide it came from), quiz yourself, and get hard ideas explained simply.
 
 ![Chat with cited answers](docs/screenshots/chat.jpg)
+
+Made by [Eyad Elkhazmi (@Rev-300)](https://github.com/Rev-300) for DH399: AI Agents at Work and in Society, Fall 2026.
 
 ## What it does
 
 - **Courses**: separate spaces (AI Lab, Calculus…), each with its own notes, chats and quizzes.
 - **Notes**: upload PDF, Word (.docx), PowerPoint (.pptx), TXT or Markdown. Text is split by page, slide or section so citations are exact.
-- **Ask your notes**: answers stream in, use only that course's notes, and cite sources like `[lecture3.pdf p.12]`. Click a citation to see the exact excerpt. If the notes don't cover a question, it says so.
+- **Ask your notes**: answers stream in, use only that course's notes, and cite sources like `[lecture3.pdf p.12]`. Click a citation to see the exact excerpt. If the notes don't cover a question, it says so instead of guessing.
 - **Quiz me**: choose up to 20 multiple-choice and short-answer questions from the notes you pick. Answers are revealed after Submit; short answers are graded by the model (correct / partly / wrong, with feedback). Quizzes are saved, renamable and retakeable.
 - **Explain simpler**: re-explains any answer or quiz explanation with an analogy and an example, still citing the notes.
 
@@ -17,29 +19,109 @@ Upload notes to a course, chat with them (every answer cites the page or slide),
 |---|---|---|
 | ![Notes](docs/screenshots/notes.jpg) | ![Quiz](docs/screenshots/quiz.jpg) | ![Results](docs/screenshots/results.jpg) |
 
-## How to run
+## Try it yourself
 
-You need Node 20+ and Bionic (or any OpenAI-compatible local model server) running a Qwen model with its Local Model API on.
+Plan on about 20–30 minutes the first time, mostly for downloading the model.
 
-1. Install everything (first time only):
-   ```
-   npm run install:all
-   ```
-2. Copy `.env.example` to `.env` and check the values:
-   - `QWEN_BASE_URL`: the local API, e.g. `http://127.0.0.1:1235/v1`
-   - `QWEN_MODEL`: the model id from `curl.exe -s http://127.0.0.1:1235/v1/models` (we use `qwen/qwen3.5-9b`)
-3. Start the server and the app with one command:
-   ```
-   npm run dev
-   ```
-4. Open http://localhost:5173.
-5. Optional, the demo course: put your lecture files in `server/data/sample/` (they stay on your PC, not in git), then with the app running:
-   ```
-   npm run seed
-   ```
-   This creates the "AI Lab" course with those notes, one example chat and one ready-to-take quiz (those two need Bionic running; otherwise the seed skips them and says so). Running it again is safe.
+### 1. What you need
 
-Run the test suite with `npm test` (no model needed: the tests use a fake one).
+| | |
+|---|---|
+| **Node.js 20 or newer** | Download the LTS version from [nodejs.org](https://nodejs.org) and install it. Check with `node -v`. |
+| **Git** | From [git-scm.com](https://git-scm.com) (or download this repo as a ZIP from the green **Code** button instead). |
+| **A local model server** | Any app that serves a model through an **OpenAI-compatible API** on your computer. I used **Bionic**; **LM Studio** or **Ollama** work the same way. |
+| **A computer that can run the model** | A graphics card with **8 GB of video memory** or more is recommended. It works on a CPU too, just slowly. You need about 7 GB of free disk space for the model. |
+
+### 2. Download and start a model
+
+1. Open your model app and download **Qwen 3.5 9B**, 4-bit version (**Q4_K_M**, about 6.5 GB). Any similar instruction-tuned model works, but this is the one Study Buddy was tested with.
+2. Load the model and turn on the app's **local server / Local Model API**.
+3. Note two things: the server's **address** and the model's **id**. Typical addresses:
+   - LM Studio: `http://127.0.0.1:1234/v1`
+   - Ollama: `http://127.0.0.1:11434/v1`
+   - Bionic: shown in the app (it was `http://127.0.0.1:1235/v1` on my PC)
+4. Check it works. This lists the loaded models and their ids:
+   ```
+   curl.exe -s http://127.0.0.1:1234/v1/models
+   ```
+   (Use your own address. On Mac or Linux type `curl` instead of `curl.exe`.)
+
+**Tip for speed:** in the model's load settings, set **parallel requests to 1** and **context length to 8192**. On an 8 GB card this made the difference between about 3 and 9 words per second.
+
+### 3. Get the code and install it
+
+Open a terminal (on Windows: PowerShell) and run:
+
+```
+git clone https://github.com/Rev-300/Study-Buddy.git
+cd Study-Buddy
+npm run install:all
+```
+
+> **Windows: "running scripts is disabled on this system"?** Type `npm.cmd` instead of `npm` in every command (for example `npm.cmd run install:all`), or use Command Prompt instead of PowerShell.
+
+### 4. Tell Study Buddy where the model is
+
+Copy the example settings file to `.env`:
+
+```
+copy .env.example .env
+```
+(Mac/Linux: `cp .env.example .env`)
+
+Open `.env` in any text editor and set:
+
+```
+QWEN_BASE_URL=http://127.0.0.1:1234/v1   # your model server's address from step 2
+QWEN_MODEL=qwen/qwen3.5-9b               # the model id from step 2
+PORT=4000                                # leave as is
+```
+
+### 5. Start it
+
+```
+npm run dev
+```
+
+Wait for a line like `Local: http://localhost:5173/`, then open **http://localhost:5173** in your browser.
+Keep the terminal open while you use the app; press **Ctrl+C** in it to stop.
+
+(Port 4000 is the server behind the app; opening it in a browser just says "Cannot GET /". Use 5173.)
+
+### 6. Load the demo course (optional, recommended)
+
+The repo includes three short demo lectures in `server/data/sample/` (how LLMs work, RAG, running models locally). With the app running and your model loaded, open a **second** terminal in the same folder and run:
+
+```
+npm run seed
+```
+
+This creates an **AI Lab** course with those notes, one example chat and one ready-to-take quiz. It takes a few minutes because the model writes the quiz. Running it again is safe.
+
+### 7. Things to try
+
+1. Open **AI Lab** → **Chats**, and ask *"What is a hallucination and how can it be reduced?"* Watch the answer stream in, then click a citation chip under it to see the exact excerpt.
+2. Press **Explain simpler** under the answer.
+3. Ask something the notes don't cover, like *"Who won the 2010 World Cup?"*. It should say your notes don't cover that.
+4. Open **Quiz** → **New quiz**, pick 3 multiple-choice and 2 short-answer questions, answer them, and press **Submit** for your score and feedback.
+5. Make your own course with **+ New course**, drag in your own notes in the **Notes** tab, and ask about them.
+
+Your courses, notes, chats and quizzes are saved in `server/data/` on your computer and never leave it.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Can't reach the model… is Bionic running?" | Start your model app, load the model, turn on its local server, and check the address in `.env`. |
+| Answers or quizzes are very slow | Normal on a CPU or a small GPU. Close other GPU-heavy programs, and see the speed tip in step 2. A 5-question quiz takes 1–3 minutes on an 8 GB card. |
+| "The model took too long to write this quiz" | Try fewer questions, or apply the speed tip in step 2. |
+| White page saying "Cannot GET /" | You opened port 4000. Open http://localhost:5173 instead. |
+| "Port 5173 is already in use" | Study Buddy is already running in another terminal. Use that one, or stop it with Ctrl+C. |
+| `npm run seed` says "Can't reach the app" | Start the app with `npm run dev` first, then run the seed in a second terminal. |
+| "Your notes don't cover that" for something they do cover | Search is keyword-based: try using words that appear in the notes. |
+| A scanned PDF gives "No text found" | Only PDFs with real text work (not photos of pages). |
+
+Run the automated tests with `npm test` (no model needed: they use a fake one).
 
 ## How it works
 
@@ -65,19 +147,15 @@ No training or fine-tuning: the model gets the right notes (retrieval) and clear
 ## The AI's role
 
 - **At runtime**: a local open model (Qwen 3.5 9B, 4-bit) answers, writes quizzes, grades short answers and explains simpler. Its "thinking" is switched off and never shown.
-- **During the build**: the code was written by an AI coding assistant (Claude Code) working slice by slice, with the product owner making every user-facing decision (`DECISIONS.md`).
-- **Testing**: every slice was reviewed by a separate AI agent that wrote "break-it" tests (bad input, races, broken files, a hanging or misbehaving model). The suite (`npm test`, 550+ tests) must pass before every push.
+- **During the build**: the code was written by an AI coding assistant (Claude Code) working slice by slice, with me as product owner making every user-facing decision (`DECISIONS.md`).
+- **Testing**: every slice was reviewed by a separate AI agent that wrote "break-it" tests (bad input, races, broken files, a hanging or misbehaving model). The suite (`npm test`, about 600 tests) must pass before every push.
 
-Hardware used: AMD Ryzen 5 7600, Radeon RX 6600 (8 GB), 32 GB RAM. The first model tried (Qwen 27B) ran at 2–3 tokens/s on this GPU, too slow for a live demo, so we switched to the 9B (~9 tokens/s).
-
-## Troubleshooting
-
-- **"Can't reach the model… is Bionic running?"**: start Bionic, load the model, turn on the Local Model API, and check the port in `.env`.
-- **`npm run seed` says "Can't reach the app"**: start the app with `npm run dev` first, then run the seed in a second terminal.
-- **First reply is slow**: the model loads into memory on the first request after it's been idle.
-- **Quiz takes a while**: about 15–35 seconds per question on the 9B; you can leave the page while it writes.
-- **PowerShell**: use `curl.exe`, not `curl`.
+Hardware used: AMD Ryzen 5 7600, Radeon RX 6600 (8 GB), 32 GB RAM. The first model tried (Qwen 27B) ran at 2–3 tokens/s on this GPU, too slow for a live demo, so I switched to the 9B (~9 tokens/s with good settings).
 
 ## Project files
 
-`AGENTS.md` (rules for the AI developer) · `PLAN.md` + `plan/` (blueprint) · `DECISIONS.md` (every decision) · `PROGRESS.md` (slices and test results).
+`AGENTS.md` (rules for the AI developer) · `PLAN.md` + `plan/` (blueprint) · `DECISIONS.md` (every decision) · `PROGRESS.md` (slices and test results) · `docs/presentation/` (class presentation slides).
+
+## Questions or feedback
+
+Open an issue on this repo, or find me on GitHub: [@Rev-300](https://github.com/Rev-300).
