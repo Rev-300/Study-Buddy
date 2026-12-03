@@ -73,7 +73,7 @@ export default function TestPage() {
             Stop
           </button>
         ) : (
-          <button type="submit" disabled={!input.trim()} className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover disabled:opacity-40">
+          <button type="submit" disabled={!input.trim()} className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover disabled:opacity-40">
             Send
           </button>
         )}

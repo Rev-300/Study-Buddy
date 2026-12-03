@@ -5,8 +5,14 @@ import QuizList from "../components/quiz/QuizList";
 import QuizPage from "../components/quiz/QuizPage";
 import { Link } from "../router";
 import type { Chat, Course } from "../types";
+import { FileText, ListChecks, MessageSquare } from "lucide-react";
 
 export type CourseTab = "chats" | "notes" | "quiz";
+const TAB_ICON: Record<CourseTab, React.ReactNode> = {
+  chats: <MessageSquare className="h-4 w-4" aria-hidden />,
+  notes: <FileText className="h-4 w-4" aria-hidden />,
+  quiz: <ListChecks className="h-4 w-4" aria-hidden />,
+};
 const TABS: { id: CourseTab; label: string }[] = [
   { id: "chats", label: "Chats" },
   { id: "notes", label: "Notes" },
@@ -26,7 +32,7 @@ export default function CoursePage({ course, tab, chatId, quizId, createChat, on
   return (
     <div className="flex h-full flex-col">
       <header className="border-b border-line px-6 pt-6">
-        <h1 className="truncate text-2xl font-semibold" title={course.name}>{course.name}</h1>
+        <h1 className="truncate font-display text-3xl font-semibold" title={course.name}>{course.name}</h1>
         <nav className="mt-4 flex gap-1" aria-label="Course sections">
           {TABS.map((t) => (
             <Link
@@ -36,7 +42,7 @@ export default function CoursePage({ course, tab, chatId, quizId, createChat, on
                 tab === t.id ? "border-accent text-neutral-100" : "border-transparent text-neutral-400 hover:text-neutral-200"
               }`}
             >
-              {t.label}
+              <span className="flex items-center gap-2">{TAB_ICON[t.id]}{t.label}</span>
             </Link>
           ))}
         </nav>

@@ -5,6 +5,7 @@ import { Link, navigate } from "../router";
 import type { Chat, Message, Source } from "../types";
 import Composer from "./Composer";
 import MessageBubble from "./MessageBubble";
+import { OwlMark } from "./Logo";
 
 type Props = {
   courseId: string;
@@ -184,8 +185,9 @@ export default function ChatView({ courseId, chatId, createChat, onChanged }: Pr
           )}
           {chatId && !chat && <p className="text-center text-sm text-neutral-500">Loading chat…</p>}
           {!chatId && messages.length === 0 && (
-            <div className="py-16 text-center">
-              <h2 className="text-xl font-semibold">Ask your notes</h2>
+            <div className="flex flex-col items-center py-14 text-center">
+              <OwlMark size={88} />
+              <h2 className="mt-5 font-display text-3xl font-semibold">Ask your notes</h2>
               <p className="mt-2 text-neutral-400">Answers come only from this course's notes, with the page or slide they came from.</p>
             </div>
           )}

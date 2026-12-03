@@ -64,7 +64,7 @@ export default function QuizList({ courseId }: { courseId: string }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-medium text-neutral-400">{quizzes ? `${quizzes.length} saved quiz${quizzes.length === 1 ? "" : "zes"}` : "Loading…"}</h2>
-        <button onClick={() => setCreating(true)} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover">New quiz</button>
+        <button onClick={() => setCreating(true)} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover">New quiz</button>
       </div>
       {error && <p className="text-sm text-red-400">{error}</p>}
       {quizzes?.length === 0 && (

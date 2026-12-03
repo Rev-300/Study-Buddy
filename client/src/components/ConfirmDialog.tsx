@@ -40,7 +40,7 @@ export default function ConfirmDialog({ title, message, confirmLabel = "Delete",
             onClick={onConfirm}
             disabled={busy}
             className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
-              danger ? "bg-red-600 text-white hover:bg-red-500" : "bg-accent text-black hover:bg-accent-hover"
+              danger ? "bg-red-600 text-white hover:bg-red-500" : "bg-accent text-surface hover:bg-accent-hover"
             }`}
           >
             {busy ? "Deleting…" : confirmLabel}

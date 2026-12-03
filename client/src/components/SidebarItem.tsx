@@ -1,6 +1,7 @@
 // One sidebar row (a course or a chat): open, rename inline, delete.
 import { useState, type FormEvent } from "react";
 import { Link } from "../router";
+import { Pencil, Trash2 } from "lucide-react";
 
 type Props = {
   label: string;
@@ -65,10 +66,10 @@ export default function SidebarItem({ label, to, active, maxLength = 60, small, 
       </Link>
       <div className={`flex shrink-0 pr-1 ${active ? "" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}>
         <IconButton label={`Rename ${label}`} onClick={() => setEditing(true)}>
-          <path d="M4 20h4L19 9l-4-4L4 16v4z M14 6l4 4" />
+          <Pencil className="h-4 w-4" aria-hidden />
         </IconButton>
         <IconButton label={`Delete ${label}`} onClick={onDelete} danger>
-          <path d="M5 7h14 M10 7V4h4v3 M7 7l1 13h8l1-13" />
+          <Trash2 className="h-4 w-4" aria-hidden />
         </IconButton>
       </div>
     </div>
@@ -83,9 +84,7 @@ function IconButton(props: { label: string; onClick: () => void; danger?: boolea
       aria-label={props.label}
       className={`rounded-md p-1.5 text-neutral-400 hover:bg-line ${props.danger ? "hover:text-red-400" : "hover:text-neutral-100"}`}
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {props.children}
-      </svg>
+      {props.children}
     </button>
   );
 }

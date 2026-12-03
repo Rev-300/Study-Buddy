@@ -64,7 +64,7 @@ export default function QuizSetup({ courseId, onCreated, onCancel }: Props) {
         <div className="max-h-56 space-y-1 overflow-y-auto">
           {notes?.map((n) => (
             <label key={n.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-raised">
-              <input type="checkbox" checked={picked.has(n.id)} onChange={() => toggle(n.id)} className="accent-emerald-500" />
+              <input type="checkbox" checked={picked.has(n.id)} onChange={() => toggle(n.id)} className="accent-[#f2b84b]" />
               <span className="truncate text-sm">{n.fileName}</span>
             </label>
           ))}
@@ -74,7 +74,7 @@ export default function QuizSetup({ courseId, onCreated, onCancel }: Props) {
       {(error || problem) && <p className="text-sm text-red-400">{error || problem}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm hover:bg-raised">Cancel</button>
-        <button type="submit" disabled={!!problem || busy || !notes} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover disabled:opacity-40">
+        <button type="submit" disabled={!!problem || busy || !notes} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover disabled:opacity-40">
           {busy ? "Starting…" : "Make quiz"}
         </button>
       </div>

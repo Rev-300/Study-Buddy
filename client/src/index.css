@@ -1,12 +1,16 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fraunces";
 
+/* Owl palette (DECISIONS #85): amber from the logo on its near-black. */
 @theme {
-  --color-accent: #10b981; /* emerald-500 (DECISIONS #32) */
-  --color-accent-hover: #34d399;
-  --color-surface: #171717;
-  --color-panel: #212121;
-  --color-raised: #2f2f2f;
-  --color-line: #3a3a3a;
+  --color-accent: #f2b84b;
+  --color-accent-hover: #f7c96c;
+  --color-surface: #111318;
+  --color-panel: #171a20;
+  --color-raised: #22262e;
+  --color-line: #30353e;
+  --color-ink: #f3f1ea;
+  --font-display: "Fraunces Variable", Georgia, serif;
 }
 
 html,
@@ -16,7 +20,7 @@ body,
 }
 
 body {
-  @apply bg-panel text-neutral-100 antialiased;
+  @apply bg-panel text-ink antialiased;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
@@ -35,3 +39,17 @@ body {
 .answer code { background: var(--color-raised); border-radius: 0.25rem; padding: 0.1rem 0.3rem; font-size: 0.9em; }
 .answer pre { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 0.5rem; padding: 0.75rem; overflow-x: auto; }
 .answer a { color: var(--color-accent); text-decoration: underline; }
+
+/* Citation tags inside answers, e.g. [lecture3.pdf p.12] */
+.answer .cite {
+  display: inline-block;
+  margin: 0 0.15rem;
+  padding: 0 0.45rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font-size: 0.78em;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 0.06em;
+}

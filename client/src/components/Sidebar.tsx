@@ -3,6 +3,8 @@ import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "../router";
 import type { Course } from "../types";
 import CourseItem from "./CourseItem";
+import { FlaskConical, Plus } from "lucide-react";
+import { Wordmark } from "./Logo";
 
 type Props = {
   courses: Course[];
@@ -44,9 +46,8 @@ export default function Sidebar({ courses, loading, activeId, onCreate, onRename
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface">
-      <Link to="/" className="flex items-center gap-2 px-4 py-4 text-lg font-semibold">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm font-bold text-black">S</span>
-        Study Buddy
+      <Link to="/" className="px-4 py-5" aria-label="Study Buddy home">
+        <Wordmark size={22} />
       </Link>
 
       <div className="px-2">
@@ -70,7 +71,7 @@ export default function Sidebar({ courses, loading, activeId, onCreate, onRename
             onClick={() => setAdding(true)}
             className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised"
           >
-            <span className="text-lg leading-none text-accent">+</span> New course
+            <Plus className="h-4 w-4 text-accent" aria-hidden /> New course
           </button>
         )}
       </div>
@@ -93,7 +94,7 @@ export default function Sidebar({ courses, loading, activeId, onCreate, onRename
       </nav>
 
       <Link to="/test" className="m-2 rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-raised hover:text-neutral-100">
-        Model test
+        <span className="flex items-center gap-2"><FlaskConical className="h-4 w-4" aria-hidden /> Model test</span>
       </Link>
     </aside>
   );

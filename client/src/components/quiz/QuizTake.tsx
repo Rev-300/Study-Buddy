@@ -86,7 +86,7 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
             key={x.id}
             onClick={() => go(i)}
             aria-current={i === index}
-            className={`h-8 w-8 rounded-lg text-xs ${i === index ? "bg-accent text-black" : answered(x.id) ? "bg-raised text-neutral-200" : "border border-line text-neutral-500"}`}
+            className={`h-8 w-8 rounded-lg text-xs ${i === index ? "bg-accent text-surface" : answered(x.id) ? "bg-raised text-neutral-200" : "border border-line text-neutral-500"}`}
           >
             {i + 1}
           </button>
@@ -142,7 +142,7 @@ export default function QuizTake({ courseId, quiz, onSubmitted }: Props) {
         {index < quiz.questions.length - 1 ? (
           <button onClick={() => go(index + 1)} className="rounded-lg bg-raised px-4 py-2 text-sm hover:bg-line">Next →</button>
         ) : (
-          <button onClick={() => submit()} className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-black hover:bg-accent-hover">Submit quiz</button>
+          <button onClick={() => submit()} className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-surface hover:bg-accent-hover">Submit quiz</button>
         )}
       </div>
     </div>

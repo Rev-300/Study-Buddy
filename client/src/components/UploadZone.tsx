@@ -2,6 +2,7 @@
 import { useRef, useState, type DragEvent } from "react";
 import { ACCEPTED_TYPES, MAX_UPLOAD_MB, uploadNote } from "../api";
 import type { NoteMeta } from "../types";
+import { Upload } from "lucide-react";
 
 type Item = { key: string; name: string; progress: number; error?: string };
 
@@ -62,9 +63,9 @@ export default function UploadZone({ courseId, onUploaded }: { courseId: string;
         <p className="text-neutral-300">Drag files here, or</p>
         <button
           onClick={() => inputRef.current?.click()}
-          className="mt-3 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black hover:bg-accent-hover"
+          className="mt-3 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover"
         >
-          Upload notes
+          <span className="flex items-center gap-2"><Upload className="h-4 w-4" aria-hidden /> Upload notes</span>
         </button>
         <p className="mt-3 text-xs text-neutral-500">
           PDF, Word (.docx), PowerPoint (.pptx), TXT or Markdown · up to {MAX_UPLOAD_MB} MB each
