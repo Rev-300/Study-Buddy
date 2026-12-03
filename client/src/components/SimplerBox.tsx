@@ -1,5 +1,5 @@
 // "Explain simpler" button and the inline simpler explanation box below a chat answer or quiz explanation (DECISIONS #76–77).
-import ReactMarkdown from "react-markdown";
+import AnswerMarkdown from "./AnswerMarkdown";
 
 type Props = {
   simpler?: string;
@@ -42,7 +42,7 @@ export default function SimplerBox({ simpler, streaming, error, onExplain, onSto
           </div>
           {simpler ? (
             <div className="answer leading-relaxed text-neutral-200">
-              <ReactMarkdown>{simpler}</ReactMarkdown>
+              <AnswerMarkdown>{simpler}</AnswerMarkdown>
               {streaming && <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-accent align-middle" />}
             </div>
           ) : (
