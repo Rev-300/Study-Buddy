@@ -1,0 +1,12 @@
+<section id="model" data-transition="fade">
+<div class="head">
+<p class="eyebrow">Model and hardware</p>
+<h2>An open model, small enough for a gaming GPU</h2>
+</div>
+<div class="cards">
+<div class="card rise" style="--i:1;"><p class="tag">First try</p><h3>Qwen 3.8 27B (4-bit)</h3><p class="big" style="color:var(--muted);">2–3</p><p class="small">tokens per second. Too big for 8 GB of video memory, so part ran on the CPU. Rejected.</p></div>
+<div class="card rise" style="--i:2; border-color:var(--accent);"><p class="tag">Chosen</p><h3>Qwen 3.5 9B (4-bit)</h3><p class="big">~9</p><p class="small">tokens per second at best, first word in under half a second. About 3 with today’s settings.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">Hardware</p><h3>My desktop PC</h3><p class="small">AMD Ryzen 5 7600<br>Radeon RX 6600, 8 GB<br>32 GB RAM<br>Bionic serves the model on a local OpenAI-style API</p></div>
+</div>
+<aside>About 45 seconds. I first loaded Qwen 27B. It doesn’t fit in my graphics card’s 8 GB, so it crawled at 2 to 3 tokens per second. I switched to the 9B version, quantized to 4 bits, about 6.5 GB, which fits and ran around 9 tokens per second, with the first word in under half a second. Speed still varies with the server settings: on the day it’s about 3. The model is served by Bionic, which gives a local, OpenAI-compatible API, so switching models was a one-line change.</aside>
+</section>

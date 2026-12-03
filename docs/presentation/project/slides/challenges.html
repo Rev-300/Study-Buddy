@@ -1,0 +1,16 @@
+<section id="challenges" class="alt" data-transition="fade">
+<div class="head">
+<p class="eyebrow">Challenges</p>
+<h2>What went wrong, and how I fixed it</h2>
+</div>
+<table class="grid rise" style="--i:1;">
+<tr><th style="width:38%;">Challenge</th><th>Fix</th></tr>
+<tr><td>27B model far too slow</td><td>Switched to the 9B and turned the model’s “thinking” off</td></tr>
+<tr><td>Answers that sounded right but weren’t</td><td>Answer only from excerpts, cite every claim, or say “not covered”</td></tr>
+<tr><td>Refusing when the notes did say it</td><td>Rewrote the prompt rules and tuned the search</td></tr>
+<tr><td>Quiz replies that weren’t valid JSON</td><td>Check every question; retry once; keep what’s usable</td></tr>
+<tr><td>Long quizzes timing out</td><td>Write 5 questions at a time with a progress bar</td></tr>
+<tr><td>Booby-trapped files crashing the app</td><td>Size limits and safety checks on every upload</td></tr>
+</table>
+<aside>About 50 seconds. Pick two or three rows to talk about. The biggest: speed, solved by the smaller model and switching off thinking. Second: hallucination. The model only gets excerpts from your notes, must cite them, and must say “your notes don’t cover that” when they don’t; at first it was too strict, so I tuned the rules. Third: quizzes come back as JSON, and a small model sometimes breaks the format, so every question is checked and bad output retried once.</aside>
+</section>

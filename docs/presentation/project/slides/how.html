@@ -1,0 +1,21 @@
+<section id="how" class="alt" data-transition="fade">
+<div class="head">
+<p class="eyebrow">How it works</p>
+<h2>Find the right notes, then let the model answer from them</h2>
+</div>
+<div class="flow" style="justify-content:center; flex:1;">
+<div class="step rise" style="--i:1;"><p class="n">1 Upload</p><p class="t">PDF, slides, Word or Markdown</p></div>
+<div class="arrow"></div>
+<div class="step rise" style="--i:2;"><p class="n">2 Split</p><p class="t">Chunks tagged with page or slide</p></div>
+<div class="arrow"></div>
+<div class="step rise" style="--i:3;"><p class="n">3 Search</p><p class="t">Keyword search finds the best chunks</p></div>
+<div class="arrow"></div>
+<div class="step rise" style="--i:4;"><p class="n">4 Prompt</p><p class="t">Excerpts + strict rules + question</p></div>
+<div class="arrow"></div>
+<div class="step hot rise" style="--i:5;"><p class="n">5 Local model</p><p class="t">Qwen 3.5 9B on my GPU</p></div>
+<div class="arrow"></div>
+<div class="step rise" style="--i:6;"><p class="n">6 Answer</p><p class="t">Streams in with [file p.N] citations</p></div>
+</div>
+<p class="lead rise" style="--i:7;">This is retrieval-augmented generation (RAG). No fine-tuning: any notes work the moment they’re uploaded.</p>
+<aside>About 50 seconds. The pipeline: notes are split into chunks that remember their page or slide. For each question a keyword search picks the best chunks. Those excerpts go to the model with strict rules: answer only from these, cite every claim, and say so if they don’t cover it. The model runs locally and the answer streams back with citations. This is called RAG. I didn’t train or fine-tune anything: the model just gets the right notes and clear rules every time.</aside>
+</section>
