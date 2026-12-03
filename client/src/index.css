@@ -53,3 +53,5 @@ body {
   white-space: nowrap;
   vertical-align: 0.06em;
 }
+.answer button.cite { cursor: pointer; border: 0; font-family: inherit; }
+.answer button.cite:hover { background: color-mix(in srgb, var(--color-accent) 26%, transparent); }

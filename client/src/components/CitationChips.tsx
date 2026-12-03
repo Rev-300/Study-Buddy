@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { citeTag, getExcerpt, type Excerpt } from "../api";
 import type { Source } from "../types";
 
-type Props = { courseId: string; sources: Source[]; answer: string };
+type Props = { courseId: string; sources: Source[]; answer: string; open?: string | null; onOpenChange?: (tag: string | null) => void };
 
 // The popover is up to ~320px tall; with less room than this above the chip, it opens below.
 const POPOVER_ROOM = 340;
 
-export default function CitationChips({ courseId, sources, answer }: Props) {
-  const [open, setOpen] = useState<string | null>(null);
+export default function CitationChips({ courseId, sources, answer, open: openProp, onOpenChange }: Props) {
+  const [openState, setOpenState] = useState<string | null>(null);
+  const open = openProp !== undefined ? openProp : openState;
+  const setOpen = (tag: string | null) => (onOpenChange ? onOpenChange(tag) : setOpenState(tag));
   const [below, setBelow] = useState(false);
   // One chip per citation tag (several chunks can share a page); prefer the tags the answer actually cites.
   const all = [...new Map(sources.map((s) => [citeTag(s.fileName, s.location), s])).entries()];
