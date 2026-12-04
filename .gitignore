@@ -9,3 +9,4 @@ server/data/sample/*
 !server/data/sample/README.md
 !server/data/sample/demo-*
 .claude/
+docs/presentation/media/
